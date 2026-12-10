@@ -1,5 +1,9 @@
 package de.neitzel.nchess;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.experimental.Accessors;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -21,6 +25,7 @@ import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 
 /** Owns an editable variation document and a cursor identified by its stable node ID. */
+@Accessors(fluent = true)
 final class StudyViewModel {
 
     /** Editor responsible for legal variation operations and rollback history. */
@@ -33,11 +38,26 @@ final class StudyViewModel {
     private long cursor;
     /** Increments when tree contents may have changed. */
     private long revision;
-    /** Indicates whether the user already opened or copied an analysis document. */
+    /**
+     * Reports whether this workspace already has a document selected.
+     *
+     * @return true after first analysis entry or document replacement
+     */
+    @Getter(AccessLevel.PACKAGE)
     private boolean opened;
-    /** Whether the currently displayed study has been edited since opening. */
+    /**
+     * Indicates whether automatic recovery should record the document.
+     *
+     * @return whether the document has been edited after it opened
+     */
+    @Getter(AccessLevel.PACKAGE)
     private boolean edited;
-    /** Identity preserved while editing and re-saving the same document. */
+    /**
+     * Identifies the current study across background requests.
+     *
+     * @return persistent study identity
+     */
+    @Getter(AccessLevel.PACKAGE)
     private UUID identity = UUID.randomUUID();
     /** Recorded real game independent of reordering analysis variations. */
     private Optional<GameDocument.PlayedGame> playedGame = Optional.empty();
@@ -56,24 +76,6 @@ final class StudyViewModel {
      */
     ReadOnlyObjectProperty<Selection> selectionProperty() {
         return current.getReadOnlyProperty();
-    }
-
-    /**
-     * Reports whether this workspace already has a document selected.
-     *
-     * @return true after first analysis entry or document replacement
-     */
-    boolean opened() {
-        return opened;
-    }
-
-    /**
-     * Indicates whether automatic recovery should record the document.
-     *
-     * @return whether the document has been edited after it opened
-     */
-    boolean edited() {
-        return edited;
     }
 
     /**
@@ -133,15 +135,6 @@ final class StudyViewModel {
         opened = true;
         edited = false;
         updateTree(document.cursor());
-    }
-
-    /**
-     * Identifies the current study across background requests.
-     *
-     * @return persistent study identity
-     */
-    UUID identity() {
-        return identity;
     }
 
     /**
