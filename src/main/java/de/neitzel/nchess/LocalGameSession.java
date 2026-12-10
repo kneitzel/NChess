@@ -1,5 +1,9 @@
 package de.neitzel.nchess;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.experimental.Accessors;
+
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,9 +24,15 @@ import de.neitzel.chess.search.SearchReport;
 import de.neitzel.chess.search.SearchResult;
 
 /** Coordinates a game and its human or computer turns on the owning thread. */
+@Accessors(fluent = true)
 final class LocalGameSession {
 
-    /** Game configuration selected for the current session. */
+    /**
+     * Returns the configuration of the current game.
+     *
+     * @return current configuration
+     */
+    @Getter(AccessLevel.PACKAGE)
     private GameSetup setup;
     /** Source of legal game history and adjudication. */
     private Game game;
@@ -177,15 +187,6 @@ final class LocalGameSession {
         pending = null;
         clock.pause();
         game.flagFell(flagged);
-    }
-
-    /**
-     * Returns the configuration of the current game.
-     *
-     * @return current configuration
-     */
-    GameSetup setup() {
-        return setup;
     }
 
     /**

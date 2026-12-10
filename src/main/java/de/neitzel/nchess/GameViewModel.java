@@ -1,5 +1,9 @@
 package de.neitzel.nchess;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.experimental.Accessors;
+
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -45,6 +49,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 
 /** Owns observable play state and mediates between the FX thread and the reference engine. */
+@Accessors(fluent = true)
 final class GameViewModel {
 
     /** Local game, including authority for pending computer moves. */
@@ -79,7 +84,12 @@ final class GameViewModel {
     private ComputerWork worker;
     /** Whether the independent analysis workspace is active. */
     private boolean studying;
-    /** Local resources and defaults used when issuing new requests. */
+    /**
+     * Returns a complete copyable preferences snapshot.
+     *
+     * @return configured engine, data and play defaults
+     */
+    @Getter(AccessLevel.PACKAGE)
     private AppSettings settings = AppSettings.DEFAULT;
 
     /** Creates the initial workspace with two local players and White below the board. */
@@ -95,15 +105,6 @@ final class GameViewModel {
     GameViewModel(Duration computerTimeLimit) {
         session = new LocalGameSession(System::nanoTime, computerTimeLimit);
         currentClock = new ReadOnlyObjectWrapper<>(this, "clock", session.clockSnapshot());
-    }
-
-    /**
-     * Returns a complete copyable preferences snapshot.
-     *
-     * @return configured engine, data and play defaults
-     */
-    AppSettings settings() {
-        return settings;
     }
 
     /**
