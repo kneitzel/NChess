@@ -13,20 +13,15 @@ restores the latest automatic recovery file. The default data directory is
 
 ## Build and launch
 
-Use JDK 25 and the included Maven Wrapper. Both development checkouts use
-the same library snapshot and JavaFX patch version. Install the two library
-modules into a development Maven repository and build NChess with the same
-repository. Use an absolute path for `chess_repo`.
+Use JDK 25 and the included Maven Wrapper. Maven resolves the released
+NeitzelLib 1.0.11 modules from the Gitea Maven package registry. Run this
+command from the NChess checkout.
 
 ```sh
-chess_repo="$PWD/.maven-chess"
-cd NeitzelLib
-./mvnw -Dmaven.repo.local="$chess_repo" -pl chess,chessfx -am install
-cd ../NChess
-./mvnw -Dmaven.repo.local="$chess_repo" clean verify javadoc:test-javadoc
+./mvnw clean verify javadoc:test-javadoc
 ```
 
-The example starts from the shared Java workspace. The default `package`
+The default `package`
 phase creates a self-contained application image under `target/app/`.
 On macOS this can be launched as follows.
 
@@ -57,7 +52,7 @@ Use “Datei → Lehrpartie öffnen” to follow the offline example. The local
 image includes [the dependency and asset notices](THIRD-PARTY-NOTICES.md).
 
 To launch the development build without packaging,
-run `./mvnw -Dmaven.repo.local="$chess_repo" javafx:run`.
+run `./mvnw javafx:run`.
 
 [JavaFX 27 requirements](https://openjfx.io/highlights/27/) ·
 [Java SE support roadmap](https://www.oracle.com/java/technologies/java-se-support-roadmap.html)

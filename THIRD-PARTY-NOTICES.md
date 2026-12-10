@@ -2,7 +2,7 @@
 
 | Distributed component | Version and origin | License information |
 | --- | --- | --- |
-| NeitzelLib chess and chessfx | 1.0.11-SNAPSHOT, built from the development checkout | [MIT text](licenses/NeitzelLib-MIT.txt) |
+| NeitzelLib chess and chessfx | 1.0.11, [released Maven artifacts](https://github.com/kneitzel/NeitzelLib/releases/tag/v1.0.11) | [MIT text](licenses/NeitzelLib-MIT.txt) |
 | JavaFX base, graphics and controls | 27.0.1.1, platform-specific OpenJFX Maven artifacts | [GNU GPL v2 with the Classpath Exception](licenses/OpenJFX-GPL-2.0-Classpath.txt) |
 | JetBrains Java annotations | 26.1.0, transitive NeitzelLib dependency | [Apache License 2.0 text](licenses/JetBrains-Annotations-Apache-2.0.txt) |
 | SLF4J API | 2.0.20, transitive NeitzelLib dependency | [MIT text from the JAR](licenses/SLF4J-MIT.txt) |
