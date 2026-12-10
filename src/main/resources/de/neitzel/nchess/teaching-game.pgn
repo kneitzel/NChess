@@ -1,0 +1,11 @@
+[Event "NChess Lehrpartie"]
+[Site "Original study"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Weiß (Lehrbeispiel)"]
+[Black "Schwarz (Lehrbeispiel)"]
+[Result "1-0"]
+[ECO "B20"]
+[Opening "Sicilian Defense"]
+
+{ Konstruiertes Lehrbeispiel für Eröffnungsindex, widerlegbare Gabel und elementares Turmmatt. Die Zugfolge wurde zur Vorführung gewählt. } 1. e4 c5 { Nach 1... c5 zeigt der Eröffnungsexplorer B20. } ( 1... e5 { 1... e5 führt zum offenen Spiel. } 2. Nf3 ( 2. Bc4 $5 { Eine alternative weiße Fortsetzung im Nebenast. } ) 2... Nc6 ) 2. Nf3 ( 2. Nc3 { Buchalternative im Sizilianer. } ) 2... d6 3. g4 Bxg4 4. Nh4 Bxd1 5. d4 b6 6. Bf4 cxd4 7. b4 e6 8. Bc1 d5 9. exd5 g6 10. Kxd1 exd5 11. Nxg6 $6 { Der Springer greift auf g6 Läufer f8 und Turm h8 an. Schwarz kann den Springer selbst mit dem f-Bauern nehmen. } 11... a6 ( 11... fxg6 { Die unmittelbare Verteidigung gegen die Gabel. } ) 12. Ke2 hxg6 13. a3 g5 14. Bxg5 f6 15. Bxf6 Qxf6 16. f4 Qxf4 17. Ra2 Qf3+ 18. Ke1 Qxa3 19. Nxa3 Rh4 20. Bxa6 Rxh2 21. Bc4 Bxb4+ 22. Kf1 dxc4 23. Rxh2 Bxa3 24. Rh1 Ra6 25. Rxa3 Rxa3 26. Rh7 Ne7 27. Rxe7+ Kf8 28. Ra7 Nd7 29. Rxd7 Ra2 30. Rxd4 Rxc2 31. Rxc4 Kg8 32. Rxc2 Kf8 33. Rb2 Ke7 34. Rxb6 { Der Abtausch hinterlässt König und Turm gegen König. Die Fortsetzung stammt aus der lokalen exakten Mattführung. } 34... Kf7 35. Kf2 Ke7 36. Kf3 Kd7 37. Kf4 Ke7 38. Ke4 Kd7 39. Ke5 Kc7 40. Rd6 Kb7 41. Kd5 Kc7 42. Kc5 Kb7 43. Rc6 Ka7 44. Rb6 Ka8 45. Kc6 Ka7 46. Kc7 Ka8 47. Ra6# 1-0
