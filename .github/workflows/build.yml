@@ -1,0 +1,38 @@
+name: Build and verify
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Verify the macOS application
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          java-package: jdk+jmods
+          cache: maven
+
+      - name: Build and test the application
+        run: ./mvnw -B -ntp clean verify javadoc:test-javadoc
+
+      - name: Smoke-test the packaged application
+        run: |
+          smoke_dir=$(mktemp -d "$RUNNER_TEMP/nchess-smoke.XXXXXX")
+          JAVA_TOOL_OPTIONS="-Dnchess.dataDir=$smoke_dir" \
+            ./target/app/NChess.app/Contents/MacOS/NChess \
+            --smoke-test "--smoke-result=$smoke_dir/result.txt"
+          cat "$smoke_dir/result.txt"
