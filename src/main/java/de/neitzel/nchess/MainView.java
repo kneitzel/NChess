@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import de.neitzel.chess.Position;
 import de.neitzel.chess.notation.Fen;
@@ -62,14 +63,18 @@ final class MainView extends BorderPane {
     /** Path used to load and replace the saved preferences. */
     private final Path preferencesFile;
 
+    /** One owned information window at a time. */
+    private AboutWindow about;
+
     /**
      * Builds the workspace and binds it to its view model.
      *
      * @param model workspace state and UI commands
      * @param data local application data directory
      * @param recoveryEnabled whether automatic recovery files are enabled
+     * @param browse explicit browser action for reviewed links
      */
-    MainView(GameViewModel model, Path data, boolean recoveryEnabled) {
+    MainView(GameViewModel model, Path data, boolean recoveryEnabled, Consumer<String> browse) {
         preferencesFile = data.resolve("settings.properties");
         getStyleClass().add("nchess");
         applyTheme(board, model.settings().theme());
@@ -130,7 +135,7 @@ final class MainView extends BorderPane {
         var workspace = new SplitPane(boardFrame, tabs);
         workspace.setDividerPositions(0.65);
         SplitPane.setResizableWithParent(tabs, false);
-        setTop(toolbar(model));
+        setTop(toolbar(model, browse));
         setCenter(workspace);
         setBottom(new VBox(clockBar(model), computerStatusBar(model)));
         refresh.run();
@@ -204,9 +209,10 @@ final class MainView extends BorderPane {
      * Creates the main board actions and the active side indicator.
      *
      * @param model source of state and actions
+     * @param browse external navigation
      * @return toolbar for the workspace
      */
-    private HBox toolbar(GameViewModel model) {
+    private HBox toolbar(GameViewModel model, Consumer<String> browse) {
         var active = new Label();
         active.getStyleClass().add("active-side");
         active.textProperty().bind(model.statusProperty());
@@ -233,7 +239,27 @@ final class MainView extends BorderPane {
 
         var settings = new Button("Einstellungen");
         settings.setOnAction(event -> settings(model));
-        var toolbar = new HBox(12, fresh, checkpointMenu(model), active, space, drawMenu(model), resign, flip, settings);
+        var info = new MenuItem("Über NChess");
+        info.setOnAction(event -> {
+            if (about != null) {
+                about.setIconified(false);
+                about.toFront();
+                return;
+            }
+            var owner = (javafx.stage.Stage) getScene().getWindow();
+            try {
+                about = new AboutWindow(owner, model.settings(), analysis.findingProperty().get(), browse);
+                about.setOnHidden(hidden -> about = null);
+                about.show();
+            } catch (IOException failure) {
+                var error = new Alert(Alert.AlertType.ERROR, "Die Projektinformationen konnten nicht geladen werden.");
+                error.initOwner(owner);
+                error.show();
+            }
+        });
+        var help = new MenuButton("Hilfe", null, info);
+        help.setId("help-menu");
+        var toolbar = new HBox(8, fresh, checkpointMenu(model), active, space, drawMenu(model), resign, flip, settings, help);
         toolbar.getStyleClass().add("workspace-toolbar");
         toolbar.addEventFilter(javafx.event.ActionEvent.ACTION, event -> notation.pausePlayback());
         toolbar.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, event -> notation.pausePlayback());

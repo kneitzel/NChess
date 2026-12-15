@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>de.neitzel</groupId>
     <artifactId>nchess</artifactId>
-    <version>1.0.0</version>
+    <version>1.0.1-SNAPSHOT</version>
     <name>NChess</name>
     <description>Desktop chess application for playing and studying standard chess</description>
     <licenses>
@@ -22,7 +22,7 @@
     </licenses>
 
     <properties>
-        <app.image.version>1.0.0</app.image.version>
+        <app.image.version>1.0.1</app.image.version>
         <main.class>de.neitzel.nchess.NChess</main.class>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -84,6 +84,10 @@
 
     <build>
         <resources>
+            <resource>
+                <directory>src/main/filtered</directory>
+                <filtering>true</filtering>
+            </resource>
             <resource>
                 <directory>src/main/resources</directory>
             </resource>

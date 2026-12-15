@@ -2,20 +2,59 @@
 
 ## Acknowledgements
 
-Thank you to the people who make it possible to play, study and build NChess.
+<!-- Generated from credits.tsv by scripts/check-nchess-rights write-credits -->
 
-- [NeitzelLib](https://github.com/kneitzel/NeitzelLib) provides the chess rules,
-  analysis tools and JavaFX board. The [Lichess opening contributors](https://github.com/lichess-org/chess-openings)
-  make opening names, ECO codes and move sequences available under
-  [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The offline
-  dictionary includes 3,865 named positions from the [reviewed revision](https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074).
-- The [OpenJDK](https://openjdk.org/) and [OpenJFX](https://openjfx.io/) communities
-  provide the runtime and desktop toolkit. We also thank the maintainers of
-  [JetBrains Java annotations](https://github.com/JetBrains/java-annotations)
-  and [SLF4J](https://www.slf4j.org/).
-- The [Apache Maven](https://maven.apache.org/wrapper/) and
-  [JUnit](https://github.com/junit-team/junit-framework) teams provide tools
-  for building and testing NChess.
+Thank you to the people and projects who make it possible to play, study and build NChess.
+
+### Project
+
+| Project | Version | Contribution | Terms and notices |
+| --- | --- | --- | --- |
+| [NChess](https://github.com/kneitzel/NChess) | – | Konrad Neitzel develops the application and its technical documentation. | MIT · [LICENSE.md](LICENSE.md) |
+| [NChess · Schachkurs](https://nchess.neitzel.de/#schachkurs) | – | Konrad Neitzel created the knight icon, original lessons, exercises and annotated game. | CC BY 4.0 · [CC-BY-4.0.txt](licenses/CC-BY-4.0.txt) |
+
+### Application
+
+| Project | Version | Contribution | Terms and notices |
+| --- | --- | --- | --- |
+| [NeitzelLib](https://github.com/kneitzel/NeitzelLib/releases/tag/v1.0.12) | 1.0.12 | The chess and chessfx modules provide the rules, engine, analysis and interactive board. | MIT · [NeitzelLib-MIT.txt](licenses/NeitzelLib-MIT.txt) |
+| [Lichess Chess Openings](https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074) | 48a8c0e | Contributors supplied the opening names, ECO codes and move sequences for the offline dictionary. | CC0 1.0 · [CC0-1.0.txt](licenses/CC0-1.0.txt) |
+| [OpenJFX](https://github.com/openjdk/jfx27u/tree/27.0.1.1-ga) | 27.0.1.1 | JavaFX provides the controls, graphics and window system. | GPLv2 + Classpath Exception · [OpenJFX-GPL-2.0-Classpath.txt](licenses/OpenJFX-GPL-2.0-Classpath.txt), [ADDITIONAL_LICENSE_INFO](licenses/openjfx-notices/ADDITIONAL_LICENSE_INFO), [ASSEMBLY_EXCEPTION](licenses/openjfx-notices/ASSEMBLY_EXCEPTION) |
+| [JetBrains Java Annotations](https://github.com/JetBrains/java-annotations) | 26.1.0 | NeitzelLib uses these annotations to document Java contracts. | Apache 2.0 · [JetBrains-Annotations-Apache-2.0.txt](licenses/JetBrains-Annotations-Apache-2.0.txt) |
+| [SLF4J API](https://www.slf4j.org/) | 2.0.20 | NeitzelLib uses this interface for logging. | MIT · [SLF4J-MIT.txt](licenses/SLF4J-MIT.txt) |
+
+### Runtime
+
+| Project | Version | Contribution | Terms and notices |
+| --- | --- | --- | --- |
+| [OpenJDK](https://openjdk.org/) | 25 | The Java runtime executes NChess. See the individual module notices for exceptions and additional terms. | GPLv2 + Classpath Exception · `legal/java.base/LICENSE`, `legal/java.base/ADDITIONAL_LICENSE_INFO`, `legal/java.base/ASSEMBLY_EXCEPTION` |
+| [Eclipse Temurin](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2) | 25.0.5.1+2 | Eclipse Adoptium supplies the JDK used for the reviewed desktop builds. Local builds may differ. | OpenJDK · `legal/java.base/LICENSE` |
+| [FreeType](https://freetype.org/license.html) | 2.15.0 | Temurin uses FreeType to render fonts. The hash implementation has a separate MIT notice. | GPLv2 · MIT · `legal/java.desktop/freetype.md` |
+| [Independent JPEG Group](https://www.ijg.org/) | – | This software is based in part on the work of the Independent JPEG Group. | IJG · [jpeg_fx.md](licenses/openjfx-notices/jpeg_fx.md), `legal/java.desktop/jpeg.md` |
+| [GCC](https://gcc.gnu.org/) | 14.2.0 | OpenJFX includes notices for the GCC runtime libraries. | GPLv3 + GCC Runtime Library Exception · [gcc.md](licenses/openjfx-notices/gcc.md) |
+| [Mesa](https://mesa3d.org/) | 21.0.3 | Mesa contributes graphics code covered by the OpenJFX notices. | Mesa · [mesa3d.md](licenses/openjfx-notices/mesa3d.md) |
+| [PipeWire](https://pipewire.org/) | 1.3.81 | OpenJFX uses PipeWire headers for Linux desktop integration. | MIT · [pipewire.md](licenses/openjfx-notices/pipewire.md) |
+
+### Development
+
+| Project | Version | Contribution | Terms and notices |
+| --- | --- | --- | --- |
+| [Apache Maven Wrapper](https://maven.apache.org/wrapper/) | 3.3.4 | The wrapper launches Maven to build the application from source. | Apache 2.0 |
+| [Project Lombok](https://projectlombok.org/) | 1.18.48 | Lombok generates Java code at compile time. | MIT |
+| [JUnit Jupiter](https://github.com/junit-team/junit-framework) | 6.1.3 | JUnit runs the automated application tests. | EPL 2.0 |
+| [Lichess Tablebase](https://github.com/lichess-org/lila-tablebase) | – | The service helped verify two rook endings during development. No table files are included. | Lichess (API) |
+
+### Optional
+
+| Project | Version | Contribution | Terms and notices |
+| --- | --- | --- | --- |
+| [Lichess](https://lichess.org/api#tag/Games/operation/apiGamesUser) | – | Players can request their own completed games. The opening data license does not apply to API responses. | Lichess (API) |
+
+<!-- End of generated credits -->
+
+Runtime paths beginning with `legal/` refer to the Java installation. See the
+module notices for third-party terms and the exact scope of exceptions.
+Development tools and optional services are separate from the desktop payload.
 
 - [Lichess](https://lichess.org/) provides the optional [personal game
   export](https://lichess.org/api#tag/Games/operation/apiGamesUser).
@@ -52,13 +91,8 @@ marked data only. The components below retain their respective terms.
 
 ## Distributed components
 
-| Distributed component | Version and origin | License information |
-| --- | --- | --- |
-| NeitzelLib chess and chessfx | [1.0.12](https://github.com/kneitzel/NeitzelLib/releases/tag/v1.0.12) | [MIT text](licenses/NeitzelLib-MIT.txt) |
-| JavaFX base, graphics and controls | 27.0.1.1, platform-specific OpenJFX Maven artifacts | [GNU GPL v2 with the Classpath Exception](licenses/OpenJFX-GPL-2.0-Classpath.txt) |
-| JetBrains Java annotations | 26.1.0, transitive NeitzelLib dependency | [Apache License 2.0 text](licenses/JetBrains-Annotations-Apache-2.0.txt) |
-| SLF4J API | 2.0.20, transitive NeitzelLib dependency | [MIT text from the JAR](licenses/SLF4J-MIT.txt) |
-| Bundled Java runtime | Review builds use [Eclipse Temurin 25.0.5.1+2](https://github.com/adoptium/temurin25-binaries/releases/tag/jdk-25.0.5.1%2B2). See the runtime's `release` file for the version and modules | Notices in the runtime's `legal` directory |
+See [Acknowledgements](#acknowledgements) for versions and license texts.
+The runtime's `release` file identifies the actual Java version and modules.
 
 Upstream sources and release history are available from the
 [OpenJFX 27 update project](https://github.com/openjdk/jfx27u),
@@ -96,13 +130,14 @@ Larger opening databases, external UCI engines, NNUE models, Fathom and
 Syzygy table files are installed and licensed separately by their users.
 The Maven wrapper is a development tool with its Apache Software Foundation
 license header. The generated runtime image contains the items listed in
-the table.
+the runtime section.
 
 The bundled annotated teaching game, `teaching-game.pgn`, was constructed
 for this project. Its illustrative play was generated from a legal move
 sequence for seed 1711, then annotated and completed by the library's
 elementary rook-mate demonstrator. It uses no copied game commentary.
 The construction helper is not part of the application image.
+
 ## Graphics and native components
 
 This software is based in part on the work of the Independent JPEG Group.

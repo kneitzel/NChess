@@ -69,7 +69,7 @@ public final class NChess {
                     preferencesError = invalid.getMessage();
                 }
             }
-            view = new MainView(model, data, !smoke);
+            view = new MainView(model, data, !smoke, getHostServices()::showDocument);
             Image icon = new Image(NChess.class.getResource("NChess.png").toExternalForm());
             if (icon.isError() || icon.getWidth() != 256 || icon.getHeight() != 256) {
                 throw new IOException("Invalid window icon", icon.getException());

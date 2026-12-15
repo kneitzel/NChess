@@ -13,3 +13,4 @@ licenses/openjfx-notices/ASSEMBLY_EXCEPTION whitespace=-blank-at-eol,-blank-at-e
 # Preserve Apache wrapper notices from upstream.
 .mvn/wrapper/NOTICE.txt -text whitespace=-blank-at-eol,-blank-at-eof
 .mvn/wrapper/LICENSE.txt -text whitespace=-blank-at-eol,-blank-at-eof
+**/credits.tsv text eol=lf
