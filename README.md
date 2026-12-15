@@ -230,9 +230,10 @@ starting Maven. On macOS use the JDK bundle's `Contents/Home` directory.
 The earlier Homebrew runtime referenced libraries outside the application.
 Check the Maven JVM with `./mvnw --version` before building.
 
-Both development checkouts use the same library snapshot and JavaFX patch
-version. Install the two library modules into a development Maven repository
-and build NChess with the same repository. Use an absolute path for `chess_repo`.
+NChess 1.0.0 resolves NeitzelLib 1.0.12 from the configured Maven registry.
+Run `./mvnw clean verify javadoc:test-javadoc` from the NChess checkout.
+To build both projects from source, use the matching release tags and an
+isolated development repository. Start in the directory containing both checkouts.
 
 ```sh
 chess_repo="$PWD/.maven-chess"
@@ -321,9 +322,9 @@ $fx = @('base','graphics','controls') | ForEach-Object {
     Join-Path $repo "org/openjfx/javafx-$_/27.0.1.1/javafx-$_-27.0.1.1-win.jar"
 }
 $cp = @(
-    '..\NeitzelLib\chess\target\chess-1.0.12-SNAPSHOT.jar'
-    '..\NeitzelLib\chessfx\target\chessfx-1.0.12-SNAPSHOT.jar'
-    'target\nchess-1.0.0-SNAPSHOT.jar'
+    '..\NeitzelLib\chess\target\chess-1.0.12.jar'
+    '..\NeitzelLib\chessfx\target\chessfx-1.0.12.jar'
+    'target\nchess-1.0.0.jar'
     (Join-Path $repo 'org/slf4j/slf4j-api/2.0.20/slf4j-api-2.0.20.jar')
     (Join-Path $repo 'org/jetbrains/annotations/26.1.0/annotations-26.1.0.jar')
 )

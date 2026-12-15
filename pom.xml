@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>de.neitzel</groupId>
     <artifactId>nchess</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>1.0.0</version>
     <name>NChess</name>
     <description>Desktop chess application for playing and studying standard chess</description>
     <licenses>
@@ -31,7 +31,7 @@
         <javafx.version>27.0.1.1</javafx.version>
         <junit.version>6.1.3</junit.version>
         <lombok.version>1.18.48</lombok.version>
-        <neitzellib.version>1.0.12-SNAPSHOT</neitzellib.version>
+        <neitzellib.version>1.0.12</neitzellib.version>
 
         <!-- Plugin versions -->
         <javafx.maven.plugin>0.0.8</javafx.maven.plugin>
