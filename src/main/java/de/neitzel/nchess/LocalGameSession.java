@@ -17,6 +17,7 @@ import de.neitzel.chess.Side;
 import de.neitzel.chess.game.DrawClaim;
 import de.neitzel.chess.game.Game;
 import de.neitzel.chess.game.GameClock;
+import de.neitzel.chess.game.GameClock.Snapshot;
 import de.neitzel.chess.game.GameResult;
 import de.neitzel.chess.game.GameRules;
 import de.neitzel.chess.search.SearchLimits;
@@ -38,6 +39,8 @@ final class LocalGameSession {
     private Game game;
     /** Clock for the active game. */
     private GameClock clock;
+    /** Turn boundaries and the decisions available for exact replay. */
+    private TurnHistory history;
     /** Injectable monotonic time source shared by clocks in this session. */
     private final LongSupplier time;
     /** Maximum time for a computer turn, including games without a clock. */
@@ -82,6 +85,7 @@ final class LocalGameSession {
         setup = configuration;
         game = replacement;
         clock = new GameClock(configuration.timeControl(), replacement.position().sideToMove(), time);
+        history = TurnHistory.initial(0, clock.transitionSnapshot());
         if (game.result().isPresent()) {
             clock.pause();
         }
@@ -102,11 +106,16 @@ final class LocalGameSession {
                 || timedOut && !replay.result().orElseThrow().equals(GameRules.timeForfeit(replay.position(), savedClock.active()))) {
             throw new IllegalArgumentException("Saved clocks conflict with the restored game");
         }
+        if (replay.result().isPresent() && !checkpoint.history().redo().isEmpty()) {
+            throw new IllegalArgumentException("Finished game cannot have a redo line");
+        }
+        checkpoint.history().validate(checkpoint.setup(), checkpoint.moves(), savedClock);
         var restoredClock = new GameClock(checkpoint.clock().paused(), time);
         pending = null;
         setup = checkpoint.setup();
         game = replay;
         clock = restoredClock;
+        history = checkpoint.history();
     }
 
     /**
@@ -119,7 +128,93 @@ final class LocalGameSession {
         if (sampled.expired() && result().isEmpty()) {
             applyFlag(sampled.active());
         }
-        return new GameCheckpoint(setup, moves(), result(), sampled);
+        return new GameCheckpoint(setup, moves(), result(), sampled,
+                result().isPresent() ? history.finished(moves().size()) : history);
+    }
+
+    /**
+     * Finds the previous human choice by side to move, including from arbitrary FEN starts.
+     *
+     * @return ply before that decision, or minus one when unavailable
+     */
+    private int undoTarget() {
+        if (setup.humanSide().isEmpty() || result().isPresent()) {
+            return -1;
+        }
+        int count = moves().size();
+        int target = count - (position().sideToMove() == setup.humanSide().orElseThrow() ? 2 : 1);
+        return target >= history.floor() ? target : -1;
+    }
+
+    /**
+     * Checks whether a previous human decision is known.
+     *
+     * @return true for an unfinished computer game with recoverable times
+     */
+    boolean canUndo() {
+        return undoTarget() >= 0;
+    }
+
+    /**
+     * Checks for a recorded continuation after undo.
+     *
+     * @return whether the nearest removed decision can be restored
+     */
+    boolean canRedo() {
+        return result().isEmpty() && !history.redo().isEmpty();
+    }
+
+    /**
+     * Restores the previous human turn, preserving the current reading for redo.
+     *
+     * @return whether the line changed
+     */
+    boolean undo() {
+        int target = undoTarget();
+        if (target < 0) {
+            return false;
+        }
+        Snapshot current = clock.snapshot();
+        if (current.expired()) {
+            applyFlag(current.active());
+            return false;
+        }
+        List<Move> played = moves();
+        replaceLine(played.subList(0, target), history.at(target),
+                history.removed(played.subList(target, played.size()), current));
+        return true;
+    }
+
+    /**
+     * Replays one recorded decision without granting another increment.
+     *
+     * @return whether the line changed
+     */
+    boolean redo() {
+        if (!canRedo() || adjudicateFlag()) {
+            return false;
+        }
+        var step = history.redo().getFirst();
+        var restored = new ArrayList<>(moves());
+        restored.addAll(step.moves());
+        replaceLine(restored, step.clock(), history.repeated());
+        return true;
+    }
+
+    /**
+     * Rebuilds the legal prefix before retiring any outstanding search.
+     *
+     * @param line exact played moves
+     * @param reading stopped clock at the restored position
+     * @param timeline remaining navigation state
+     */
+    private void replaceLine(List<Move> line, Snapshot reading, TurnHistory timeline) {
+        Game replay = Game.restore(setup.start(), line, Optional.empty());
+        var restored = new GameClock(reading.paused(), time);
+        pending = null;
+        game = replay;
+        clock = restored;
+        history = timeline;
     }
 
     /**
@@ -138,9 +233,9 @@ final class LocalGameSession {
 
     /** Freezes the time and invalidates background work when opening the independent study. */
     void suspend() {
-        adjudicateFlag();
         pending = null;
         clock.pause();
+        adjudicateFlag();
     }
 
     /**
@@ -301,10 +396,14 @@ final class LocalGameSession {
      * @return whether the move finished before the flag
      */
     private boolean completeMove(Move move) {
-        return clock.completeMove(position().sideToMove(), () -> {
+        boolean played = clock.completeMove(position().sideToMove(), () -> {
             game.play(move);
             return result().isEmpty();
         });
+        if (played) {
+            history = history.played(moves().size(), clock.transitionSnapshot());
+        }
+        return played;
     }
 
     /** Result of attempting to apply a completed computer request. */

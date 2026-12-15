@@ -1,0 +1,15 @@
+# Keep upstream license files byte-identical, including the final empty line in CC BY.
+licenses/** -text
+licenses/CC-BY-4.0.txt whitespace=-blank-at-eof
+LICENSE.md text eol=lf
+THIRD-PARTY-NOTICES.md text eol=lf
+*.pgn text eol=lf
+*.book text eol=lf
+**/lesson.properties text eol=lf
+# Exact upstream license bytes, including spaces at line ends.
+licenses/openjfx-notices/ADDITIONAL_LICENSE_INFO whitespace=-blank-at-eol,-blank-at-eof
+licenses/openjfx-notices/ASSEMBLY_EXCEPTION whitespace=-blank-at-eol,-blank-at-eof
+
+# Preserve Apache wrapper notices from upstream.
+.mvn/wrapper/NOTICE.txt -text whitespace=-blank-at-eol,-blank-at-eof
+.mvn/wrapper/LICENSE.txt -text whitespace=-blank-at-eol,-blank-at-eof

@@ -114,9 +114,89 @@
     -fx-background-color: #357359, #f8f2de;
 }
 
-.nchess.blue-theme .chess-board {
+.chess-board.blue-theme {
     -chess-light: #edf0e3;
     -chess-dark: #4a6781;
     -chess-light-text: #20394a;
     -chess-dark-text: #ffffff;
+}
+
+.notation-pane {
+    -fx-padding: 10;
+    -fx-background-color: #f9f6ef;
+}
+
+.notation-position {
+    -fx-font-weight: bold;
+    -fx-text-fill: #253b33;
+}
+
+.notation-pane .button, .notation-pane .menu-button {
+    -fx-background-radius: 5;
+    -fx-padding: 5 8;
+}
+
+.notation-pane #practice, .notation-pane #review-live {
+    -fx-background-color: #e2ebdf;
+}
+
+.notation-pane .button:focused, .notation-pane .menu-button:focused {
+    -fx-effect: dropshadow(gaussian, #426954, 4, 0.6, 0, 0);
+}
+
+.chess-board.contrast-theme {
+    -chess-light: #ffffff;
+    -chess-dark: #193550;
+    -chess-light-text: #000000;
+    -chess-dark-text: #ffffff;
+    -chess-white-piece: #ffffff;
+    -chess-white-outline: #000000;
+    -chess-black-piece: #000000;
+    -chess-black-outline: #ffffff;
+}
+
+.chess-board.contrast-theme .piece-shape {
+    -fx-stroke-width: 1.6;
+}
+
+.chess-board.contrast-theme .chess-last-move {
+    -fx-background-color: #000000, #ffc400;
+    -fx-background-insets: -1, 0;
+}
+
+.chess-board.contrast-theme .chess-coordinate {
+    -fx-font-size: 0.94em;
+}
+
+.notation-pane #review-play {
+    -fx-background-color: #285643;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-min-width: 92px;
+}
+
+.notation-pane #review-play:hover {
+    -fx-background-color: #1c4131;
+}
+
+.notation-pane #review-jump:invalid {
+    -fx-border-color: #a11b31;
+    -fx-border-radius: 3;
+}
+
+.computer-status #clear-drawings {
+    -fx-background-radius: 5;
+    -fx-padding: 4 9;
+}
+
+.chess-board.contrast-theme .chess-arrow-shaft,
+.chess-board.contrast-theme .chess-arrow-tip {
+    -fx-effect: dropshadow(gaussian, white, 3, 0.9, 0, 0);
+}
+
+.chess-board.contrast-theme .chess-in-check {
+    -fx-border-color: white, #bf0928;
+    -fx-border-width: 4, 3;
+    -fx-border-insets: 0, 1;
+    -fx-border-style: solid, dotted;
 }

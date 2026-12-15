@@ -22,13 +22,14 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
 import javafx.scene.layout.BorderPane;
@@ -42,6 +43,10 @@ import javafx.stage.FileChooser;
 /** Arranges the board, game status, notation and analysis panes. */
 final class MainView extends BorderPane {
 
+    /** Main board shared by the live game and independent workspaces. */
+    private final ChessBoard board = new ChessBoard();
+    /** Navigation and the lifetime of timed review. */
+    private final NotationPane notation;
     /** Independent analysis document and cursor. */
     private final StudyViewModel study = new StudyViewModel();
     /** Visible mode selector and its associated tools. */
@@ -67,7 +72,15 @@ final class MainView extends BorderPane {
     MainView(GameViewModel model, Path data, boolean recoveryEnabled) {
         preferencesFile = data.resolve("settings.properties");
         getStyleClass().add("nchess");
-        applyTheme(model.settings().theme());
+        applyTheme(board, model.settings().theme());
+        board.drawingEnabledProperty().set(true);
+        board.reducedMotionProperty().set(model.settings().reducedMotion());
+        notation = new NotationPane(model, () -> practiseInStudy(model));
+        board.drawingsProperty().addListener((observable, old, drawing) -> {
+            if (!BoardMarkings.EMPTY.equals(drawing)) {
+                notation.pausePlayback();
+            }
+        });
         analysis.configure(model.settings());
         getStylesheets().add(MainView.class.getResource("nchess.css").toExternalForm());
 
@@ -75,7 +88,6 @@ final class MainView extends BorderPane {
         analysisPane = new AnalysisPane(study, analysis);
         knowledgePane = new KnowledgePane(study, model::settings);
         tabs = inspector(model);
-        var board = new ChessBoard();
         board.orientationProperty().bind(model.orientationProperty());
         board.editableProperty().bind(Bindings.createBooleanBinding(() ->
                 isStudy() ? currentReplay() == null : model.humanTurnProperty().get(),
@@ -88,7 +100,7 @@ final class MainView extends BorderPane {
                 model.play(move);
             }
         });
-        Runnable refresh = () -> renderBoard(board, model);
+        Runnable refresh = () -> renderBoard(model);
         model.positionProperty().addListener(observable -> refresh.run());
         model.markingsProperty().addListener(observable -> refresh.run());
         study.selectionProperty().addListener(observable -> refresh.run());
@@ -97,6 +109,8 @@ final class MainView extends BorderPane {
         knowledgePane.replayProperty().addListener(observable -> refresh.run());
         knowledgePane.marksProperty().addListener(observable -> refresh.run());
         tabs.getSelectionModel().selectedIndexProperty().addListener((observable, previous, current) -> {
+            notation.pausePlayback();
+            board.clearDrawings();
             if (current.intValue() > 0 && previous.intValue() == 0) {
                 model.enterStudy();
                 if (!study.opened()) {
@@ -124,6 +138,7 @@ final class MainView extends BorderPane {
 
     /** Flushes pending study recovery during desktop shutdown. */
     void close() {
+        notation.pausePlayback();
         analysis.stop();
         analysisPane.stopPreview();
         knowledgePane.setActive(false);
@@ -164,10 +179,9 @@ final class MainView extends BorderPane {
     /**
      * Publishes the selected position from one workspace, including matching annotations.
      *
-     * @param board shared JavaFX control
      * @param model live game and notation
      */
-    private void renderBoard(ChessBoard board, GameViewModel model) {
+    private void renderBoard(GameViewModel model) {
         if (isStudy()) {
             var replay = currentReplay();
             if (replay != null) {
@@ -202,13 +216,15 @@ final class MainView extends BorderPane {
         var fresh = new Button("Neue Partie");
         fresh.setOnAction(event -> new NewGameDialog(getScene().getWindow(), model.setup(), model.settings())
                 .showAndWait().ifPresent(setup -> {
+                    board.clearDrawings();
                     model.start(setup);
                     tabs.getSelectionModel().selectFirst();
                 }));
         var flip = new Button("Brett drehen");
         flip.setOnAction(event -> model.flipBoard());
         var resign = new Button("Aufgeben");
-        resign.disableProperty().bind(model.inProgressProperty().not().or(tabs.getSelectionModel().selectedIndexProperty().isNotEqualTo(0)));
+        resign.disableProperty().bind(model.inProgressProperty().not().or(model.reviewProperty().greaterThanOrEqualTo(0))
+                .or(tabs.getSelectionModel().selectedIndexProperty().isNotEqualTo(0)));
         resign.setOnAction(event -> {
             var confirm = new Alert(Alert.AlertType.CONFIRMATION, "Partie aufgeben?", ButtonType.YES, ButtonType.NO);
             confirm.initOwner(getScene().getWindow());
@@ -219,6 +235,8 @@ final class MainView extends BorderPane {
         settings.setOnAction(event -> settings(model));
         var toolbar = new HBox(12, fresh, checkpointMenu(model), active, space, drawMenu(model), resign, flip, settings);
         toolbar.getStyleClass().add("workspace-toolbar");
+        toolbar.addEventFilter(javafx.event.ActionEvent.ACTION, event -> notation.pausePlayback());
+        toolbar.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, event -> notation.pausePlayback());
         toolbar.setAlignment(Pos.CENTER_LEFT);
         return toolbar;
     }
@@ -233,9 +251,15 @@ final class MainView extends BorderPane {
         new SettingsDialog(owner, model.settings()).showAndWait().ifPresent(settings -> {
             try {
                 settings.save(preferencesFile);
+                boolean relabel = model.settings().notation() != settings.notation();
                 model.configure(settings);
                 analysis.configure(settings);
-                applyTheme(settings.theme());
+                applyTheme(board, settings.theme());
+                board.reducedMotionProperty().set(settings.reducedMotion());
+                if (relabel) {
+                    studyPane.refreshNotation();
+                    analysisPane.refreshNotation();
+                }
                 knowledgePane.settingsChanged();
             } catch (IOException failure) {
                 var alert = new Alert(Alert.AlertType.ERROR, failure.getMessage());
@@ -249,12 +273,15 @@ final class MainView extends BorderPane {
     /**
      * Applies a chessboard color preset through inherited looked-up CSS colors.
      *
+     * @param board live or practice board
      * @param theme selected accessible color theme
      */
-    private void applyTheme(AppSettings.Theme theme) {
-        getStyleClass().remove("blue-theme");
-        if (theme == AppSettings.Theme.BLUE) {
-            getStyleClass().add("blue-theme");
+    static void applyTheme(ChessBoard board, AppSettings.Theme theme) {
+        board.getStyleClass().removeAll("blue-theme", "contrast-theme");
+        switch (theme) {
+            case BLUE -> board.getStyleClass().add("blue-theme");
+            case CONTRAST -> board.getStyleClass().add("contrast-theme");
+            case SAGE -> { }
         }
     }
 
@@ -371,6 +398,7 @@ final class MainView extends BorderPane {
         new PositionSetupDialog(getScene().getWindow(), position).showAndWait().ifPresent(selection -> {
             if (selection.play()) {
                 var setup = model.setup();
+                board.clearDrawings();
                 model.start(new GameSetup(selection.position(), setup.humanSide(), setup.level(), setup.timeControl()));
                 tabs.getSelectionModel().selectFirst();
             } else {
@@ -401,6 +429,7 @@ final class MainView extends BorderPane {
                     model.saveCheckpoint(file.toPath());
                 } else {
                     model.loadCheckpoint(file.toPath());
+                    board.clearDrawings();
                     tabs.getSelectionModel().selectFirst();
                 }
             } catch (IOException | IllegalArgumentException | IllegalStateException failure) {
@@ -427,7 +456,7 @@ final class MainView extends BorderPane {
                 "Schwarz " + GameViewModel.clockLabel(model.clockProperty().get().black()), model.clockProperty()));
         var pause = new Button();
         pause.textProperty().bind(Bindings.createStringBinding(() ->
-                model.clockProperty().get().running() ? "Pause" : "Fortsetzen", model.clockProperty()));
+                model.clockProperty().get().running() ? "Uhr pausieren" : "Fortsetzen", model.clockProperty()));
         pause.disableProperty().bind(model.inProgressProperty().not().or(tabs.getSelectionModel().selectedIndexProperty().isNotEqualTo(0)));
         pause.setOnAction(event -> model.togglePause());
         var clocks = new HBox(16, white, black, pause);
@@ -448,7 +477,18 @@ final class MainView extends BorderPane {
     private HBox computerStatusBar(GameViewModel model) {
         var text = new Label();
         text.textProperty().bind(model.computerStatusProperty());
-        var status = new HBox(text);
+        text.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(text, Priority.ALWAYS);
+        var help = new Label("Rechtsklick für Ring · Mit rechter Taste ziehen für Pfeil");
+        var keys = "M für Ring · A an Start und Ziel für Pfeil · Esc zum Abbrechen · Entf zum Löschen";
+        help.setTooltip(new Tooltip(keys));
+        board.setAccessibleHelp(keys);
+        var clear = new Button("Markierungen löschen");
+        clear.setId("clear-drawings");
+        clear.setMinWidth(Region.USE_PREF_SIZE);
+        clear.disableProperty().bind(board.drawingsProperty().isEqualTo(BoardMarkings.EMPTY));
+        clear.setOnAction(event -> board.clearDrawings());
+        var status = new HBox(10, text, help, clear);
         status.getStyleClass().add("computer-status");
         status.setAlignment(Pos.CENTER_LEFT);
         return status;
@@ -471,7 +511,8 @@ final class MainView extends BorderPane {
             confirm.showAndWait().filter(ButtonType.YES::equals).ifPresent(button -> model.agreeDraw());
         });
         var menu = new MenuButton("Remis", null, claim, agree);
-        menu.disableProperty().bind(model.inProgressProperty().not().or(tabs.getSelectionModel().selectedIndexProperty().isNotEqualTo(0)));
+        menu.disableProperty().bind(model.inProgressProperty().not().or(model.reviewProperty().greaterThanOrEqualTo(0))
+                .or(tabs.getSelectionModel().selectedIndexProperty().isNotEqualTo(0)));
         menu.setOnShowing(event -> {
             claim.setDisable(!model.humanTurnProperty().get());
             agree.setDisable(model.setup().humanSide().isPresent());
@@ -492,7 +533,7 @@ final class MainView extends BorderPane {
                 case FIFTY_MOVE_RULE -> "50-Züge-Regel";
             };
             label += claim.announcedMove()
-                    .map(move -> " nach angekündigtem " + San.format(model.positionProperty().get(), move))
+                    .map(move -> " nach angekündigtem " + model.settings().notation().display(San.format(model.positionProperty().get(), move)))
                     .orElse("");
             byLabel.put(label, claim);
         }
@@ -510,16 +551,64 @@ final class MainView extends BorderPane {
     }
 
     /**
+     * Replaces the study only with the user's consent and starts at the selected ply.
+     *
+     * @param model local game to copy
+     */
+    private void practiseInStudy(GameViewModel model) {
+        int ply = model.displayedPly();
+        if (study.edited()) {
+            var confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                    "Die bearbeitete Analyse durch eine Übungskopie ersetzen?", ButtonType.YES, ButtonType.CANCEL);
+            confirm.initOwner(getScene().getWindow());
+            if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.YES) {
+                return;
+            }
+            studyPane.files().saveRecovery();
+        }
+        tabs.getSelectionModel().select(1);
+        study.open(model.copyGame(ply));
+    }
+
+    /**
      * Reserves the adjacent desktop panes for notation and analysis results.
      *
-     * @param model source of live notation rows
+     * @param model source of current display options
      * @return tab container
      */
     private TabPane inspector(GameViewModel model) {
-        var moves = new ListView<>(model.notation());
-        moves.setPlaceholder(new Label("Noch keine Züge"));
-        moves.setAccessibleText("Partienotation");
-        var tabs = new TabPane(new Tab("Notation", moves), new Tab("Analyse", studyPane), new Tab("Engine", analysisPane), new Tab("Lehre", knowledgePane));
+        var trainer = new Button("Italienisch üben …");
+        trainer.setId("italian-trainer");
+        trainer.setOnAction(event -> {
+            try {
+                var session = new TrainingSession(TrainingCard.italian(), preferencesFile.resolveSibling("italian.progress"));
+                TrainerPane.open(getScene().getWindow(), session, model.settings(), "Italienische Partie");
+            } catch (IOException failure) {
+                var notice = new Alert(Alert.AlertType.ERROR, failure.getMessage());
+                notice.initOwner(getScene().getWindow());
+                notice.showAndWait();
+            }
+        });
+        var tactics = ExercisePicker.button("tactics", "Taktik üben",
+                preferencesFile.resolveSibling("tactics.progress"), model);
+        var endings = ExercisePicker.button("endings", "Endspiele üben",
+                preferencesFile.resolveSibling("endings.progress"), model);
+        var review = new Button("Partie auswerten …");
+        review.setId("review");
+        review.setOnAction(event -> ReviewDialog.open(getScene().getWindow(), model, study.snapshot(),
+                preferencesFile.resolveSibling("personal.tasks")));
+        var profile = new Button("Wiederholen und Profil …");
+        profile.setId("profile");
+        profile.setOnAction(event -> ProfileDialog.open(getScene().getWindow(), model.settings(),
+                preferencesFile.toAbsolutePath().getParent()));
+        var lesson = new Button("Lernpaket erstellen oder öffnen …");
+        lesson.setId("lesson-file");
+        lesson.setOnAction(event -> LessonDialog.open(getScene().getWindow(), study.selectionProperty().get().path(),
+                preferencesFile.resolveSibling("lessons.progress"), model.settings()));
+        var learning = new ScrollPane(new VBox(6, trainer, tactics, endings, review, profile, lesson, knowledgePane));
+        learning.setFitToWidth(true);
+        var tabs = new TabPane(new Tab("Notation", notation), new Tab("Analyse", studyPane),
+                new Tab("Engine", analysisPane), new Tab("Lehre", learning));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.setMinWidth(270);
         return tabs;

@@ -20,6 +20,8 @@ import de.neitzel.chessfx.BoardOrientation;
  * @param clock default time control
  * @param orientation preferred board side
  * @param theme board color theme
+ * @param notation display initials for chess pieces
+ * @param reducedMotion whether to suppress the moving piece preview
  * @param book locally built opening book
  * @param fathom local Syzygy probe executable
  * @param tables local Syzygy directory
@@ -27,12 +29,14 @@ import de.neitzel.chessfx.BoardOrientation;
  * @param options configured external UCI option values
  */
 record AppSettings(GameSetup.Level level, GameClock.Settings clock, BoardOrientation orientation, Theme theme,
-                   Optional<Path> book, Optional<Path> fathom, Optional<Path> tables, Optional<Path> external,
+                   PieceNotation notation, boolean reducedMotion,
+                   Optional<LocalBook> book, Optional<Path> fathom, Optional<Path> tables, Optional<Path> external,
                    Map<String, String> options) {
 
     /** Initial defaults for a new workspace. */
     static final AppSettings DEFAULT = new AppSettings(GameSetup.Level.STANDARD, GameClock.Settings.UNTIMED,
-            BoardOrientation.WHITE, Theme.SAGE, Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+            BoardOrientation.WHITE, Theme.SAGE, PieceNotation.INTERNATIONAL, false,
+            Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
             Map.of());
 
     /** Freezes the configured option values with the other settings. */
@@ -67,12 +71,34 @@ record AppSettings(GameSetup.Level level, GameClock.Settings clock, BoardOrienta
             }
             return new AppSettings(GameSetup.Level.valueOf(fields.getProperty("level")),
                     control, BoardOrientation.valueOf(fields.getProperty("orientation")),
-                    Theme.valueOf(fields.getProperty("theme")), path(fields.getProperty("book")),
+                    Theme.valueOf(fields.getProperty("theme")),
+                    PieceNotation.valueOf(fields.getProperty("notation", PieceNotation.INTERNATIONAL.name())),
+                    switch (fields.getProperty("reducedMotion", "false")) {
+                        case "true" -> true;
+                        case "false" -> false;
+                        default -> throw new IllegalArgumentException("Unbekannte Bewegungsoption");
+                    }, path(fields.getProperty("book")).map(path ->
+                            new LocalBook(path, fields.getProperty("book.sha256", ""))),
                     path(fields.getProperty("fathom")), path(fields.getProperty("tables")),
                     path(fields.getProperty("external")), options);
         } catch (IllegalArgumentException | ArithmeticException | NullPointerException malformed) {
             throw new IOException("Einstellungen konnten nicht gelesen werden", malformed);
         }
+    }
+
+    /**
+     * Prepares a complete successor on a worker before any settings are saved.
+     *
+     * @param previous currently active version
+     * @return the same preferences with a pinned, loaded book
+     * @throws IOException if the book cannot be activated
+     */
+    AppSettings prepareBook(Optional<LocalBook> previous) throws IOException {
+        if (book.isEmpty()) {
+            return this;
+        }
+        return new AppSettings(level, clock, orientation, theme, notation, reducedMotion,
+                Optional.of(book.get().prepare(previous)), fathom, tables, external, options);
     }
 
     /**
@@ -89,7 +115,12 @@ record AppSettings(GameSetup.Level level, GameClock.Settings clock, BoardOrienta
         fields.setProperty("increment", Long.toString(clock.increment().toNanos()));
         fields.setProperty("orientation", orientation.name());
         fields.setProperty("theme", theme.name());
-        book.ifPresent(path -> fields.setProperty("book", path.toString()));
+        fields.setProperty("notation", notation.name());
+        fields.setProperty("reducedMotion", Boolean.toString(reducedMotion));
+        book.ifPresent(selection -> {
+            fields.setProperty("book", selection.path().toString());
+            fields.setProperty("book.sha256", selection.checksum());
+        });
         fathom.ifPresent(path -> fields.setProperty("fathom", path.toString()));
         tables.ifPresent(path -> fields.setProperty("tables", path.toString()));
         external.ifPresent(path -> fields.setProperty("external", path.toString()));
@@ -131,7 +162,9 @@ record AppSettings(GameSetup.Level level, GameClock.Settings clock, BoardOrienta
         /** Default warm and muted green. */
         SAGE("Salbei"),
         /** Higher-contrast blue and ivory. */
-        BLUE("Blau");
+        BLUE("Blau"),
+        /** Black outlines, light squares and deep navy squares. */
+        CONTRAST("Hoher Kontrast");
 
         /** Visible localized theme name. */
         private final String label;

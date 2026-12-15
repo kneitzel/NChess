@@ -1,6 +1,7 @@
 package de.neitzel.nchess;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -34,7 +35,7 @@ final class StudyKnowledgeTest {
         study.play(UciMove.parse("c7c5"));
         var path = study.selectionProperty().get().path().stream().map(VariationTree.Node::position).toList();
         var report = StudyKnowledge.inspect(path, Optional.of(TeachingOpenings.build()), AppSettings.DEFAULT);
-        assertEquals("B20", report.name().orElseThrow().eco());
+        assertEquals("B20", report.match().orElseThrow().names().getFirst().eco());
         assertEquals(TeachingOpenings.VERSION, report.source().orElseThrow().version());
         assertEquals(2, report.moves().size());
         var candidate = report.moves().getFirst().move();
@@ -42,11 +43,12 @@ final class StudyKnowledgeTest {
         assertEquals(candidate, study.selectionProperty().get().node().move().orElseThrow());
     }
 
-    /** Replays opposition, bridge building and exact elementary mate lessons. */
+    /** Replays opposition, both rook endings and exact elementary mate lessons. */
     @Test
     void presentsDistinctKindsOfEndgameEvidence() {
         replay("8/8/4k3/8/4K3/4P3/8/8 w - - 0 1", "Heuristik · Opposition");
-        replay("6K1/4k1P1/8/8/8/7r/8/5R2 w - - 0 1", "Geprüfte Stellung · Lucena");
+        replay("5K2/1k3P2/8/8/8/7r/2R5/8 w - - 0 1", "Geprüfte Stellung · Lucena");
+        replay("5k2/4R3/r7/5PK1/8/8/8/8 w - - 0 1", "Geprüfte Stellung · Philidor");
         replay("7k/8/5KQ1/8/8/8/8/8 w - - 0 1", "Exakt · Elementare Mattführung");
     }
 
@@ -63,7 +65,11 @@ final class StudyKnowledgeTest {
         assertTrue(report.moves().isEmpty());
         assertTrue(!lesson.moves().isEmpty());
         var preview = new VariationPreview();
+        for (var move : lesson.moves()) {
+            preview.advance(root, lesson.moves());
+            assertEquals(move, preview.frameProperty().get().lastMove());
+        }
         preview.advance(root, lesson.moves());
-        assertEquals(lesson.moves().getFirst(), preview.frameProperty().get().lastMove());
+        assertNull(preview.frameProperty().get());
     }
 }

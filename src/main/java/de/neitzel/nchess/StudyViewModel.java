@@ -351,6 +351,18 @@ final class StudyViewModel {
         select(id);
     }
 
+    /** Piece initials used in the tree and selected path only. */
+    private PieceNotation initials = PieceNotation.INTERNATIONAL;
+
+    /**
+     * Changes presentation without editing the study or its cursor.
+     *
+     * @param notation chosen piece letters
+     */
+    void displayPieces(PieceNotation notation) {
+        initials = notation;
+    }
+
     /**
      * Displays a node as its numbered SAN move and numeric glyphs.
      *
@@ -364,7 +376,7 @@ final class StudyViewModel {
         Position before = this.node(node.parent().getAsLong()).position();
         var result = new StringBuilder().append(before.fullmoveNumber())
                 .append(before.sideToMove() == Side.WHITE ? ". " : "... ")
-                .append(San.format(before, node.move().orElseThrow()));
+                .append(initials.display(San.format(before, node.move().orElseThrow())));
         node.annotations().nags().forEach(nag -> result.append(" $").append(nag));
         return result.toString();
     }

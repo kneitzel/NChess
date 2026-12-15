@@ -1,19 +1,16 @@
 package de.neitzel.nchess;
 
-import java.io.IOException;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 import de.neitzel.chess.Move;
 import de.neitzel.chess.Position;
+import de.neitzel.chess.Side;
 import de.neitzel.chess.Square;
 import de.neitzel.chess.notation.San;
 import de.neitzel.chess.opening.OpeningBook;
-import de.neitzel.chess.opening.OpeningBookFiles;
-import de.neitzel.chess.opening.TeachingOpenings;
 import de.neitzel.chess.study.VariationTree;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyObjectProperty;
@@ -33,6 +30,10 @@ final class KnowledgePane extends VBox {
     private final Supplier<AppSettings> settings;
     /** Opening name, dataset and source information. */
     private final Label openingInfo = new Label();
+    /** Origin and selection for every displayed count. */
+    private final Label observationInfo = new Label();
+    /** Full naming sources for all matching aliases. */
+    private final Label provenance = new Label();
     /** Recorded book candidates and statistics. */
     private final ListView<BookRow> bookMoves = new ListView<>();
     /** Candidate adoption action. */
@@ -53,8 +54,6 @@ final class KnowledgePane extends VBox {
     private long epoch;
     /** Whether the learning tab is visible and should load data. */
     private boolean active;
-    /** Read-once book cache with configuration and fallback provenance. */
-    private volatile LoadedBook cachedBook;
 
     /**
      * Connects the learning presentation to the cursor and local settings.
@@ -69,8 +68,16 @@ final class KnowledgePane extends VBox {
         setSpacing(7);
         getStyleClass().add("study-pane");
         openingInfo.setWrapText(true);
+        openingInfo.setStyle("-fx-font-weight: bold;");
+        observationInfo.setWrapText(true);
+        provenance.setWrapText(true);
+        var sources = new javafx.scene.control.TitledPane("Quellen und Prüfsumme", provenance);
+        sources.setExpanded(false);
+        sources.setAnimated(false);
         description.setWrapText(true);
-        bookMoves.setPlaceholder(new Label("Keine Buchzüge für diese Stellung"));
+        bookMoves.managedProperty().bind(bookMoves.visibleProperty());
+        adopt.managedProperty().bind(bookMoves.visibleProperty());
+        adopt.visibleProperty().bind(bookMoves.visibleProperty());
         bookMoves.setPrefHeight(145);
         adopt.disableProperty().bind(bookMoves.getSelectionModel().selectedItemProperty().isNull());
         adopt.setOnAction(event -> study.insertVariation(List.of(bookMoves.getSelectionModel().getSelectedItem().move())));
@@ -79,7 +86,8 @@ final class KnowledgePane extends VBox {
         lessons.getSelectionModel().selectedItemProperty().addListener(observable -> selectLesson());
         play.setDisable(true);
         play.setOnAction(event -> advance());
-        getChildren().addAll(openingInfo, bookMoves, adopt, new Label("Endspielhilfen"), lessons, description, play);
+        getChildren().addAll(openingInfo, observationInfo, bookMoves, adopt, sources,
+                new javafx.scene.control.Separator(), new Label("Endspielhilfen"), lessons, description, play);
         study.selectionProperty().addListener(observable -> refresh());
     }
 
@@ -93,9 +101,8 @@ final class KnowledgePane extends VBox {
         refresh();
     }
 
-    /** Discards data cached under the previous preference selection. */
+    /** Looks up the current position with the new immutable selection. */
     void settingsChanged() {
-        cachedBook = null;
         refresh();
     }
 
@@ -127,20 +134,25 @@ final class KnowledgePane extends VBox {
         preview.clear();
         marked.set(Map.of());
         bookMoves.getItems().clear();
+        bookMoves.setVisible(false);
         lessons.getItems().clear();
         if (!active) {
             return;
         }
+        observationInfo.setText("");
+        provenance.setText("");
         openingInfo.setText("Eröffnungsindex und Stellung werden geprüft");
         var path = study.selectionProperty().get().path().stream().map(VariationTree.Node::position).toList();
         AppSettings configuration = settings.get();
         worker = Thread.ofVirtual().name("nchess-teaching").start(() -> {
-            LoadedBook source = loadBook(configuration.book());
+            var selected = configuration.book().map(LocalBook::source).orElse(LocalBook.Bundled.EXAMPLES);
+            var source = selected.book().isPresent() ? selected : LocalBook.Bundled.EXAMPLES;
             var finding = StudyKnowledge.inspect(path, source.book(), configuration);
             if (!Thread.currentThread().isInterrupted()) {
                 Platform.runLater(() -> {
                     if (epoch == request) {
-                        show(finding, path.getLast(), source.notice());
+                        show(finding, path.getLast(), source == LocalBook.Bundled.EXAMPLES,
+                                selected.error().orElse(""));
                     }
                 });
             }
@@ -148,55 +160,36 @@ final class KnowledgePane extends VBox {
     }
 
     /**
-     * Loads a configured opening index or the small built-in reference.
-     *
-     * @param path optional user-selected index
-     * @return source and user-facing diagnostic
-     */
-    private LoadedBook loadBook(Optional<Path> path) {
-        LoadedBook existing = cachedBook;
-        if (existing != null && existing.path().equals(path)) {
-            return existing;
-        }
-        String notice = "";
-        Optional<OpeningBook> book = Optional.empty();
-        if (path.isPresent()) {
-            try {
-                book = Optional.of(OpeningBookFiles.read(path.orElseThrow()));
-            } catch (IOException invalid) {
-                notice = "Gewähltes Eröffnungsbuch nicht verfügbar.";
-            }
-        }
-        if (book.isEmpty()) {
-            try {
-                book = Optional.of(TeachingOpenings.build());
-            } catch (IOException invalid) {
-                notice = "Lehrbuch konnte nicht geladen werden.";
-            }
-        }
-        var result = new LoadedBook(path, book, notice);
-        cachedBook = result;
-        return result;
-    }
-
-    /**
      * Presents observations and lessons from a completed request.
      *
      * @param result findings tied to the current cursor
      * @param root root of the displayed candidate moves
+     * @param synthetic whether the source is the bundled four-game demonstration
      * @param notice optional configuration feedback
      */
-    private void show(StudyKnowledge.Findings result, Position root, String notice) {
+    private void show(StudyKnowledge.Findings result, Position root, boolean synthetic, String notice) {
         worker = null;
-        String book = result.source().map(source -> source.version().equals(TeachingOpenings.VERSION)
-                ? "Lehrbuch mit synthetischen Zählwerten · " + source.version()
-                : "Buchhäufigkeit · " + source.version() + " · " + source.statisticsSource()).orElse("");
-        String name = result.name().map(opening -> opening.eco() + " " + opening.title()).orElse("");
-        openingInfo.setText(String.join("\n", List.of(name, book, notice).stream().filter(text -> !text.isBlank()).toList()));
-        openingInfo.setAccessibleHelp(result.name().map(item -> item.source().toString()).orElse(""));
+        openingInfo.setText(result.match().map(KnowledgePane::describe).orElse("Keine bekannte Eröffnung"));
+        var local = settings.get().book();
+        String selection = result.source().map(source -> synthetic
+                ? "Lehrbeispiel · 4 Partien mit erfundenen Ergebnissen"
+                : local.orElseThrow().description(source)).orElse("Keine Buchdaten verfügbar");
+        String perspective = result.moves().isEmpty() ? "Keine Buchzüge für diese Stellung"
+                : "Ergebnisse für " + (root.sideToMove() == Side.WHITE ? "Weiß" : "Schwarz")
+                + " · keine Zugbewertung\nS/R/N = Siege / Remis / Niederlagen";
+        observationInfo.setText(String.join("\n", List.of(LocalBook.Bundled.NAMES.error().orElse(""),
+                notice, selection, perspective).stream().filter(text -> !text.isBlank()).toList()));
+        String names = result.match().stream().flatMap(hit -> hit.names().stream())
+                .map(item -> item.title() + " · " + item.source()).collect(Collectors.joining("\n"));
+        String counts = result.source().map(source -> source.version() + " · " + source.statisticsSource()).orElse("");
+        String pin = synthetic ? "" : local.map(LocalBook::checksum).filter(value -> !value.isEmpty())
+                .map(value -> "SHA-256 · " + value).orElse("Alte Auswahl ohne hinterlegte Prüfsumme");
+        provenance.setText(String.join("\n", List.of(names, counts, pin).stream().filter(text -> !text.isBlank()).toList()));
         bookMoves.getItems().setAll(result.moves().stream().map(candidate -> new BookRow(candidate.move(),
-                San.format(root, candidate.move()) + " · " + candidate.samples() + " Beobachtungen"
+                settings.get().notation().display(San.format(root, candidate.move())) + " · " + candidate.samples()
+                + (candidate.samples() == 1 ? " Beobachtung" : " Beobachtungen")
                 + "\nS/R/N " + candidate.wins() + "/" + candidate.draws() + "/" + candidate.losses())).toList());
+        bookMoves.setVisible(!result.moves().isEmpty());
         lessons.getItems().setAll(result.lessons());
     }
 
@@ -244,12 +237,18 @@ final class KnowledgePane extends VBox {
     }
 
     /**
-     * Loaded local index and provenance notice.
+     * Labels all aliases and distinguishes an exact match from earlier evidence.
      *
-     * @param path configured source path
-     * @param book independently rebuilt or configured index
-     * @param notice feedback if the configured book failed
+     * @param match last recognized point on the study path
+     * @return visible heading including the distance in half-moves
      */
-    private record LoadedBook(Optional<Path> path, Optional<OpeningBook> book, String notice) {
+    static String describe(OpeningBook.Match match) {
+        String scope = switch (match.distance()) {
+            case 0 -> "Aktuelle Stellung";
+            case 1 -> "Zuletzt erkannt vor 1 Halbzug";
+            default -> "Zuletzt erkannt vor " + match.distance() + " Halbzügen";
+        };
+        return scope + "\n" + match.names().stream().map(item -> item.eco() + " " + item.title())
+                .distinct().collect(Collectors.joining("\n"));
     }
 }

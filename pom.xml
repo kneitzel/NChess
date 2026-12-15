@@ -5,9 +5,21 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>de.neitzel</groupId>
     <artifactId>nchess</artifactId>
-    <version>1.0.0-SNAPSHOT</version>
+    <version>1.0.0</version>
     <name>NChess</name>
     <description>Desktop chess application for playing and studying standard chess</description>
+    <licenses>
+        <license>
+            <name>MIT License</name>
+            <url>https://opensource.org/license/mit</url>
+            <distribution>repo</distribution>
+        </license>
+        <license>
+            <name>CC BY 4.0 (original graphics and learning materials)</name>
+            <url>https://creativecommons.org/licenses/by/4.0/</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
 
     <properties>
         <app.image.version>1.0.0</app.image.version>
@@ -19,7 +31,7 @@
         <javafx.version>27.0.1.1</javafx.version>
         <junit.version>6.1.3</junit.version>
         <lombok.version>1.18.48</lombok.version>
-        <neitzellib.version>1.0.11</neitzellib.version>
+        <neitzellib.version>1.0.12</neitzellib.version>
 
         <!-- Plugin versions -->
         <javafx.maven.plugin>0.0.8</javafx.maven.plugin>
@@ -28,6 +40,7 @@
         <maven.compiler.plugin>3.16.0</maven.compiler.plugin>
         <maven.jar.plugin>3.5.1</maven.jar.plugin>
         <maven.javadoc.plugin>3.12.0</maven.javadoc.plugin>
+        <maven.resources.plugin>3.5.0</maven.resources.plugin>
         <maven.surefire.plugin>3.6.1</maven.surefire.plugin>
     </properties>
 
@@ -70,7 +83,47 @@
     </dependencies>
 
     <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>${project.basedir}</directory>
+                <targetPath>META-INF</targetPath>
+                <includes>
+                    <include>LICENSE.md</include>
+                    <include>THIRD-PARTY-NOTICES.md</include>
+                    <include>licenses/**</include>
+                </includes>
+            </resource>
+        </resources>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>${maven.resources.plugin}</version>
+                <executions>
+                    <execution>
+                        <id>include-license-in-javadoc</id>
+                        <phase>prepare-package</phase>
+                        <goals><goal>copy-resources</goal></goals>
+                        <configuration>
+                            <outputDirectory>${project.build.directory}/reports/apidocs</outputDirectory>
+                            <resources>
+                                <resource>
+                                    <directory>${project.basedir}</directory>
+                                    <targetPath>META-INF</targetPath>
+                                    <includes>
+                                        <include>LICENSE.md</include>
+                                        <include>THIRD-PARTY-NOTICES.md</include>
+                                        <include>licenses/**</include>
+                                    </includes>
+                                </resource>
+                            </resources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
@@ -180,6 +233,7 @@
                                 <copy todir="${image.input}/fx" flatten="true">
                                     <resources refid="image.javafx.modules"/>
                                 </copy>
+                                <copy file="${project.basedir}/LICENSE.md" todir="${image.input}"/>
                                 <copy file="${project.basedir}/THIRD-PARTY-NOTICES.md" todir="${image.input}"/>
                                 <copy todir="${image.input}/licenses">
                                     <fileset dir="${project.basedir}/licenses"/>
@@ -188,9 +242,14 @@
                                 <condition property="jpackage" value="${java.home}/bin/jpackage.exe" else="${java.home}/bin/jpackage">
                                     <os family="windows"/>
                                 </condition>
+                                <condition property="icon.type" value="ico"><os family="windows"/></condition>
+                                <condition property="icon.type" value="icns" else="png"><os family="mac"/></condition>
                                 <exec executable="${jpackage}" failonerror="true">
                                     <arg value="--type"/><arg value="app-image"/>
+                                    <arg value="--icon"/><arg file="${project.basedir}/icons/NChess.${icon.type}"/>
                                     <arg value="--name"/><arg value="${project.name}"/>
+                                    <arg value="--vendor"/><arg value="Konrad Neitzel"/>
+                                    <arg value="--description"/><arg value="NChess von Konrad Neitzel"/>
                                     <arg value="--app-version"/><arg value="${app.image.version}"/>
                                     <arg value="--input"/><arg value="${image.input}"/>
                                     <arg value="--dest"/><arg value="${image.output}"/>

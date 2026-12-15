@@ -59,6 +59,7 @@ final class StudyPane extends VBox {
     StudyPane(StudyViewModel study, GameViewModel live, Path data, boolean recoveryEnabled) {
         this.study = study;
         this.live = live;
+        study.displayPieces(live.settings().notation());
         archive = new ArchiveActions(study, data, () -> getScene().getWindow(), archiveStatus::setText, recoveryEnabled);
         archiveStatus.setWrapText(true);
         archiveStatus.visibleProperty().bind(archiveStatus.textProperty().isNotEmpty());
@@ -96,6 +97,13 @@ final class StudyPane extends VBox {
      */
     ArchiveActions files() {
         return archive;
+    }
+
+    /** Refreshes localized tree labels without changing the document. */
+    void refreshNotation() {
+        study.displayPieces(live.settings().notation());
+        revision = -1;
+        show(study.selectionProperty().get());
     }
 
     /** Stops archive IO after capturing any pending recovery state. */

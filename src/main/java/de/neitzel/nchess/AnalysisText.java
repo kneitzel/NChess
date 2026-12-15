@@ -82,17 +82,18 @@ final class AnalysisText {
      * Formats a legal continuation in numbered SAN.
      *
      * @param root position before the first move
+     * @param initials selected display initials
      * @param moves chronological candidate moves
      * @return formatted line
      */
-    static String variation(Position root, List<Move> moves) {
+    static String variation(Position root, List<Move> moves, PieceNotation initials) {
         var notation = new ArrayList<String>();
         Position position = root;
         for (Move move : moves) {
             if (position.sideToMove() == Side.WHITE || notation.isEmpty()) {
                 notation.add(position.fullmoveNumber() + (position.sideToMove() == Side.WHITE ? "." : "..."));
             }
-            notation.add(San.format(position, move));
+            notation.add(initials.display(San.format(position, move)));
             position = ChessRules.play(position, move);
         }
         return String.join(" ", notation);

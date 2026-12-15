@@ -38,7 +38,8 @@ final class AppSettingsTest {
         assertEquals(AppSettings.DEFAULT, AppSettings.load(file));
         var settings = new AppSettings(GameSetup.Level.DEEP,
                 new GameClock.Settings(Duration.ofMinutes(2), Duration.ofSeconds(3)), BoardOrientation.BLACK,
-                AppSettings.Theme.BLUE, Optional.of(data.resolve("book.tsv")), Optional.of(data.resolve("fathom")),
+                AppSettings.Theme.CONTRAST, PieceNotation.GERMAN, true, Optional.of(new LocalBook(data.resolve("book.tsv"), "")),
+                Optional.of(data.resolve("fathom")),
                 Optional.of(data.resolve("syzygy")), Optional.of(data.resolve("missing engine")), Map.of("Hash", "32"));
         settings.save(file);
         assertEquals(settings, AppSettings.load(file));
