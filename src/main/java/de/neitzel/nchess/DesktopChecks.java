@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 
 import de.neitzel.chess.Position;
+import de.neitzel.chess.Side;
 import de.neitzel.chess.analysis.TacticalMotifs;
 import de.neitzel.chess.endgame.ElementaryMate;
 import de.neitzel.chess.game.GameClock;
@@ -18,7 +19,16 @@ import de.neitzel.chess.study.GameDocuments;
 import de.neitzel.chess.study.Pgn;
 import de.neitzel.chess.study.VariationTree;
 import de.neitzel.chessfx.ChessBoard;
+import javafx.scene.control.Button;
+import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.TextField;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.control.TabPane;
+import javafx.scene.input.MouseButton;
+import javafx.scene.input.MouseEvent;
+import javafx.scene.input.PickResult;
 
 /** Executable acceptance check for the packaged display and offline document workflow. */
 final class DesktopChecks {
@@ -36,19 +46,25 @@ final class DesktopChecks {
      * @throws IOException if the temporary archive or sample cannot be accessed
      */
     static String run(MainView view, GameViewModel model) throws IOException {
+        require(view.getScene().getWindow() instanceof javafx.stage.Stage stage
+                && "NChess von Konrad Neitzel".equals(stage.getTitle()), "Missing author in window title");
         view.applyCss();
         view.layout();
         var board = (ChessBoard) view.lookup(".chess-board");
         require(board != null && board.getPosition().equals(Position.initial())
                 && board.lookupAll(".chess-square").size() == 64, "Initial board not rendered");
         require(ChessBoard.class.getSuperclass().getModule().isNamed(), "JavaFX runtime must use named modules");
-        for (String token : List.of("f2f3", "e7e5", "g2g4", "d8h4")) {
+        drag(board, "f2", "f3");
+        require(board.getMarkings().lastMove().orElseThrow().equals(UciMove.parse("f2f3")),
+                "Drag did not reach the live game");
+        for (String token : List.of("e7e5", "g2g4", "d8h4")) {
             model.play(UciMove.parse(token));
         }
         require(!model.inProgressProperty().get() && !board.isEditable()
                 && model.notation().getLast().equals("2... Qh4#"), "Complete live game was not adjudicated");
         require(board.getMarkings().lastMove().orElseThrow().equals(UciMove.parse("d8h4")), "Last move marker missing");
 
+        verifyPlayback(view, model, board);
         var clocks = new GameClock.Settings(Duration.ofMinutes(5), Duration.ZERO);
         model.start(new GameSetup(Position.initial(), Optional.empty(), GameSetup.Level.BEGINNER, clocks));
         TabPane tabs = (TabPane) view.lookup(".tab-pane");
@@ -56,16 +72,159 @@ final class DesktopChecks {
         require(!model.clockProperty().get().running() && !model.humanTurnProperty().get() && board.isEditable(),
                 "Study mode did not freeze live play");
         var variation = UciMove.parse("d2d4");
-        view.study().play(variation);
+        drag(board, "d2", "d4");
         require(board.getMarkings().lastMove().orElseThrow().equals(variation)
                 && model.positionProperty().get().equals(Position.initial()), "A study edit changed the live game");
         tabs.getSelectionModel().selectFirst();
         require(!model.clockProperty().get().running() && board.getPosition().equals(Position.initial()),
                 "Live game or paused clock changed");
+        verifyTrainer(view, model);
+        verifyHistory(view, model, board, clocks);
         view.openStudy(TeachingGame.load());
         verifyLesson(view.study());
         return "NChess offline check passed: legal game, paused live study, B20, defensive fork line, "
                 + "exact rook mate, native document and annotated PGN round-trip.";
+    }
+
+    /**
+     * Exercises the packaged trainer with an isolated temporary profile on the FX thread.
+     * @param view current desktop
+     * @param model original game
+     * @throws IOException if the course or test profile is unavailable
+     */
+    private static void verifyTrainer(MainView view, GameViewModel model) throws IOException {
+        var directory = Files.createTempDirectory("nchess-lesson");
+        var profile = directory.resolve("test.progress");
+        var stage = new javafx.stage.Stage();
+        try {
+            var original = model.positionProperty().get();
+            var study = view.study().selectionProperty().get();
+            var session = new TrainingSession(TrainingCard.italian(), profile);
+            var pane = new TrainerPane(session, AppSettings.DEFAULT);
+            stage.setScene(new javafx.scene.Scene(pane, 680, 600));
+            stage.show();
+            pane.applyCss();
+            pane.layout();
+            ((Button) pane.lookup("#training-hint")).fire();
+            drag((ChessBoard) pane.lookup(".chess-board"), "c2", "c3");
+            var resumed = new TrainingSession(TrainingCard.italian(), profile);
+            require(resumed.hints() == 1 && resumed.first().orElseThrow().equals(UciMove.parse("c2c3")),
+                    "Trainer did not persist the attempt");
+            var drills = Exercise.load("tactics");
+            var mate = drills.stream().filter(e -> e.theme().equals("Matt")).findFirst().orElseThrow();
+            var tactics = new TrainingSession(List.of(mate.card()), directory.resolve("tactics.progress"));
+            var practice = new TrainerPane(tactics, AppSettings.DEFAULT);
+            stage.setScene(new javafx.scene.Scene(practice, 680, 600));
+            practice.applyCss();
+            practice.layout();
+            drag((ChessBoard) practice.lookup(".chess-board"), "f5", "f8");
+            require(tactics.feedback().contains("Auch möglich"), "Second mating solution rejected");
+            var endings = Exercise.load("endings");
+            require(endings.size() == 12, "Endgame deck incomplete");
+            var end = new TrainingSession(endings.stream().map(Exercise::card).toList(),
+                    directory.resolve("endings.progress"));
+            end.select(Side.BLACK);
+            var ending = new TrainerPane(end, AppSettings.DEFAULT);
+            stage.setScene(new javafx.scene.Scene(ending, 680, 600));
+            ending.applyCss();
+            ending.layout();
+            drag((ChessBoard) ending.lookup(".chess-board"), "d5", "e5");
+            require(end.feedback().contains("Opposition"), "Mirrored training failed");
+            require(original.equals(model.positionProperty().get()) && study == view.study().selectionProperty().get(),
+                    "Trainer modified the game or the study");
+        } finally {
+            stage.close();
+            Files.deleteIfExists(directory.resolve("tactics.progress"));
+            Files.deleteIfExists(directory.resolve("endings.progress"));
+            Files.deleteIfExists(profile);
+            Files.deleteIfExists(directory);
+        }
+    }
+
+    /**
+     * Exercises read-only playback and sketch input on the completed game.
+     *
+     * @param view current desktop
+     * @param model owner of the finished game
+     * @param board actual control in the packaged application
+     */
+    private static void verifyPlayback(MainView view, GameViewModel model, ChessBoard board) {
+        String exported = Pgn.format(model.copyGame().tree());
+        var play = (Button) view.lookup("#review-play");
+        play.fire();
+        require(model.displayedPly() == 0 && play.getText().equals("Pause"), "Review did not start");
+        ((ChoiceBox<?>) view.lookup("#review-speed")).getSelectionModel().select(2);
+        play.fire();
+        require(model.displayedPly() == 0 && play.getText().equals("Abspielen"), "Review did not pause");
+        var jump = (TextField) view.lookup("#review-jump");
+        jump.setText("1...");
+        jump.fireEvent(new javafx.event.ActionEvent());
+        require(model.displayedPly() == 2, "Jump to Black failed");
+        model.flipBoard();
+        board.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.M, false, false, false, false));
+        require(!board.drawingsProperty().get().markedSquares().isEmpty(), "Cannot mark reviewed board");
+        ((Button) view.lookup("#clear-drawings")).fire();
+        require(board.drawingsProperty().get().markedSquares().isEmpty(), "Personal marks remained");
+        play.fire();
+        ((Button) view.lookup("#review-live")).fire();
+        require(play.getText().equals("Abspielen") && !model.inProgressProperty().get()
+                && Pgn.format(model.copyGame().tree()).equals(exported), "Review changed the game or PGN");
+    }
+
+    /**
+     * Exercises navigation and a pending computer takeback through the packaged controls.
+     *
+     * @param view current desktop
+     * @param model owner of the played line
+     * @param board live board
+     * @param clocks time control to restore
+     */
+    private static void verifyHistory(MainView view, GameViewModel model, ChessBoard board, GameClock.Settings clocks) {
+        model.start(new GameSetup(Position.initial(), Optional.of(Side.WHITE), GameSetup.Level.BEGINNER, clocks));
+        drag(board, "e2", "e4");
+        var after = board.getPosition();
+        var undo = (Button) view.lookup("#take-back");
+        var redo = (Button) view.lookup("#repeat-decision");
+        require(undo.getParent().isVisible() && !undo.isDisabled(), "Takeback unavailable during search");
+        ((Button) view.lookup("#review-back")).fire();
+        require(!board.isEditable() && board.getPosition().equals(Position.initial())
+                && model.clockProperty().get().running() && undo.isDisabled(), "Review changed live play");
+        ((Button) view.lookup("#review-live")).fire();
+        undo.fire();
+        require(model.notation().isEmpty() && board.getMarkings().lastMove().isEmpty()
+                && !model.clockProperty().get().running() && !redo.isDisabled(), "Takeback did not pause");
+        redo.fire();
+        require(model.notation().equals(List.of("1. e4")) && board.getPosition().equals(after)
+                && !model.clockProperty().get().running() && redo.isDisabled(), "Redo did not restore the decision");
+        require(((MenuButton) view.lookup("#practice")).getItems().size() == 2, "Practice options missing");
+    }
+
+    /**
+     * Exercises the packaged skin and routes a drag through the active workspace.
+     *
+     * @param board displayed input control
+     * @param from logical source square
+     * @param to logical destination square
+     */
+    private static void drag(ChessBoard board, String from, String to) {
+        var before = board.getPosition();
+        for (var phase : List.of(MouseEvent.MOUSE_PRESSED, MouseEvent.MOUSE_DRAGGED, MouseEvent.MOUSE_RELEASED)) {
+            String square = phase == MouseEvent.MOUSE_PRESSED ? from : to;
+            var cell = board.lookupAll(".chess-square").stream()
+                    .filter(node -> node.getAccessibleText().startsWith(square + ", ")).findFirst().orElseThrow();
+            var bounds = cell.getLayoutBounds();
+            var point = cell.localToScene(bounds.getCenterX(), bounds.getCenterY());
+            double x = point.getX();
+            double y = point.getY();
+            cell.fireEvent(new MouseEvent(phase, x, y, x, y, MouseButton.PRIMARY, 1, false, false, false, false,
+                    phase != MouseEvent.MOUSE_RELEASED, false, false, false, false, phase == MouseEvent.MOUSE_PRESSED,
+                    new PickResult(cell, x, y)));
+            if (phase == MouseEvent.MOUSE_DRAGGED) {
+                require(board.lookup(".chess-drag-preview") != null && board.getPosition() == before,
+                        "Drag preview missing or position changed before release");
+            }
+        }
+        require(board.lookup(".chess-drag-preview") == null, "Drag preview remained after release");
     }
 
     /**
@@ -79,6 +238,9 @@ final class DesktopChecks {
         study.end();
         var path = study.selectionProperty().get().path();
         var history = path.stream().map(VariationTree.Node::position).toList();
+        var dictionary = LocalBook.Bundled.NAMES.book().orElseThrow();
+        require(dictionary.size() == 3865, "Incomplete opening dictionary");
+        require(dictionary.identify(history.subList(0, 3)).orElseThrow().eco().equals("B20"), "Missing bundled name");
         var book = TeachingOpenings.build();
         require(book.identify(history.subList(0, 3)).orElseThrow().eco().equals("B20"), "Opening not identified");
         require(path.size() == 94 && tree.node(path.get(1).id()).children().size() == 2, "Teaching line or branch missing");

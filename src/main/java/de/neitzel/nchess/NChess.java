@@ -11,6 +11,7 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.image.Image;
 import javafx.stage.Stage;
 import javafx.util.Duration;
 
@@ -69,7 +70,12 @@ public final class NChess {
                 }
             }
             view = new MainView(model, data, !smoke);
-            stage.setTitle("NChess");
+            Image icon = new Image(NChess.class.getResource("NChess.png").toExternalForm());
+            if (icon.isError() || icon.getWidth() != 256 || icon.getHeight() != 256) {
+                throw new IOException("Invalid window icon", icon.getException());
+            }
+            stage.getIcons().setAll(icon);
+            stage.setTitle("NChess von Konrad Neitzel");
             stage.setMinWidth(895);
             stage.setMinHeight(500);
             stage.setScene(new Scene(view, 1050, 710));
@@ -84,6 +90,10 @@ public final class NChess {
             clockUpdates.setCycleCount(Timeline.INDEFINITE);
             clockUpdates.play();
             if (smoke) {
+                if (!stage.isShowing() || !stage.getIcons().contains(icon)
+                        || icon.getPixelReader().getArgb(64, 202) != 0xffffbb55) {
+                    throw new IOException("Window icon check failed");
+                }
                 String result = DesktopChecks.run(view, model);
                 String output = getParameters().getNamed().get("smoke-result");
                 if (output != null) {

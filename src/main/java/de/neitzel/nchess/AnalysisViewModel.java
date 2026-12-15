@@ -81,13 +81,26 @@ final class AnalysisViewModel {
      * @param settings persisted engine configuration
      */
     void configure(AppSettings settings) {
-        stop();
+        var previous = this.settings;
         this.settings = settings;
+        if (previous.external().equals(settings.external()) && previous.options().equals(settings.options())) {
+            return;
+        }
+        stop();
         completed.clear();
         trend.clear();
         visible.set(null);
         fraction.set(0);
         message.set("Bereit zur Analyse");
+    }
+
+    /**
+     * Returns the display preference for candidates and variations.
+     *
+     * @return current piece initials
+     */
+    PieceNotation notation() {
+        return settings.notation();
     }
 
     /**

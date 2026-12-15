@@ -25,11 +25,13 @@ import de.neitzel.chess.notation.UciMove;
  * @param moves chronological moves
  * @param result recorded ending if the game finished
  * @param clock remaining times and active side
+ * @param history reliable turn boundaries and replayable decisions
  */
-record GameCheckpoint(GameSetup setup, List<Move> moves, Optional<GameResult> result, GameClock.Snapshot clock) {
+record GameCheckpoint(GameSetup setup, List<Move> moves, Optional<GameResult> result, GameClock.Snapshot clock,
+                      TurnHistory history) {
 
     /** Current small checkpoint schema. */
-    private static final String SCHEMA = "1";
+    private static final String SCHEMA = "2";
 
     /** Retains immutable moves and verifies the clock control against the game configuration. */
     GameCheckpoint {
@@ -61,6 +63,12 @@ record GameCheckpoint(GameSetup setup, List<Move> moves, Optional<GameResult> re
         fields.setProperty("active", clock.active().name());
         fields.setProperty("running", Boolean.toString(clock.running()));
         fields.setProperty("expired", Boolean.toString(clock.expired()));
+        fields.setProperty("floor", Integer.toString(history.floor()));
+        fields.setProperty("starts", history.starts().stream().map(GameCheckpoint::encodeClock)
+                .collect(Collectors.joining(" ")));
+        fields.setProperty("redo", history.redo().stream().map(step -> encodeClock(step.clock()) + "/"
+                + step.moves().stream().map(UciMove::format).collect(Collectors.joining(",")))
+                .collect(Collectors.joining(" ")));
         Path destination = target.toAbsolutePath();
         Path pending = Files.createTempFile(destination.getParent(), "nchess-", ".pending");
         try {
@@ -84,7 +92,8 @@ record GameCheckpoint(GameSetup setup, List<Move> moves, Optional<GameResult> re
         var fields = new Properties();
         try (var reader = Files.newBufferedReader(source)) {
             fields.load(reader);
-            if (!SCHEMA.equals(field(fields, "schema"))) {
+            String schema = field(fields, "schema");
+            if (!SCHEMA.equals(schema) && !"1".equals(schema)) {
                 throw new IllegalArgumentException("Unsupported checkpoint schema");
             }
             var control = new GameClock.Settings(duration(fields, "initial"), duration(fields, "increment"));
@@ -102,10 +111,68 @@ record GameCheckpoint(GameSetup setup, List<Move> moves, Optional<GameResult> re
             if (result.isEmpty() && winner.isPresent()) {
                 throw new IllegalArgumentException("Saved winner requires a result");
             }
-            return new GameCheckpoint(setup, moves, result, clock);
+            var history = SCHEMA.equals(schema) ? decodeHistory(fields, control)
+                    : TurnHistory.initial(moves.size(), clock);
+            return new GameCheckpoint(setup, moves, result, clock, history);
         } catch (IllegalArgumentException | ArithmeticException invalid) {
             throw new IOException("Invalid game checkpoint: " + invalid.getMessage(), invalid);
         }
+    }
+
+    /**
+     * Encodes a paused clock without a machine-specific time origin.
+     *
+     * @param value turn boundary or undo reading
+     * @return active side and nanosecond balances
+     */
+    private static String encodeClock(GameClock.Snapshot value) {
+        return value.active() + ":" + value.white().toNanos() + ":" + value.black().toNanos();
+    }
+
+    /**
+     * Decodes the paused balances for a saved turn.
+     *
+     * @param text serialized side and balances
+     * @param control common time control
+     * @return stopped snapshot
+     * @throws IllegalArgumentException for malformed values
+     */
+    private static GameClock.Snapshot decodeClock(String text, GameClock.Settings control) {
+        String[] parts = text.split(":", -1);
+        if (parts.length != 3) {
+            throw new IllegalArgumentException("Invalid stored turn");
+        }
+        Side active = Side.valueOf(parts[0]);
+        Duration white = Duration.ofNanos(Long.parseLong(parts[1]));
+        Duration black = Duration.ofNanos(Long.parseLong(parts[2]));
+        boolean expired = control.timed() && (active == Side.WHITE ? white : black).isZero();
+        return new GameClock.Snapshot(control, active, white, black, false, expired);
+    }
+
+    /**
+     * Reads the timeline without changing the open game. Session restore checks its legality.
+     *
+     * @param fields version two checkpoint
+     * @param control common time control
+     * @return recorded turn boundaries and future decisions
+     * @throws IllegalArgumentException for malformed entries
+     */
+    private static TurnHistory decodeHistory(Properties fields, GameClock.Settings control) {
+        var starts = Arrays.stream(field(fields, "starts").split(" ", -1))
+                .map(text -> decodeClock(text, control)).toList();
+        String future = field(fields, "redo");
+        var steps = new java.util.ArrayList<TurnHistory.Step>();
+        if (!future.isEmpty()) {
+            for (String token : future.split(" ", -1)) {
+                String[] pair = token.split("/", -1);
+                if (pair.length != 2) {
+                    throw new IllegalArgumentException("Invalid stored decision");
+                }
+                var moves = Arrays.stream(pair[1].split(",", -1)).map(UciMove::parse).toList();
+                steps.add(new TurnHistory.Step(moves, decodeClock(pair[0], control)));
+            }
+        }
+        return new TurnHistory(Integer.parseInt(field(fields, "floor")), starts, steps);
     }
 
     /**

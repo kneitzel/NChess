@@ -25,6 +25,7 @@ import de.neitzel.chess.endgame.Syzygy;
 import de.neitzel.chess.evaluation.PositionEvaluator;
 import de.neitzel.chess.game.GameClock;
 import de.neitzel.chess.game.GameResult;
+import de.neitzel.chess.game.GameRules;
 import de.neitzel.chess.notation.San;
 import de.neitzel.chess.notation.UciMove;
 import de.neitzel.chess.opening.BookPlayer;
@@ -41,6 +42,8 @@ import de.neitzel.chessfx.BoardOrientation;
 import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyBooleanProperty;
 import javafx.beans.property.ReadOnlyBooleanWrapper;
+import javafx.beans.property.ReadOnlyIntegerProperty;
+import javafx.beans.property.ReadOnlyIntegerWrapper;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
 import javafx.beans.property.ReadOnlyStringProperty;
@@ -80,6 +83,12 @@ final class GameViewModel {
     private final ObservableList<String> moveRows = FXCollections.observableArrayList();
     /** Read-only view of the changing notation rows. */
     private final ObservableList<String> readonlyRows = FXCollections.unmodifiableObservableList(moveRows);
+    /** Selected historical ply, or minus one to follow live play. */
+    private final ReadOnlyIntegerWrapper reviewedPly = new ReadOnlyIntegerWrapper(-1);
+    /** Whether the live decision can be removed. */
+    private final ReadOnlyBooleanWrapper canUndo = new ReadOnlyBooleanWrapper();
+    /** Whether a recorded decision can be replayed. */
+    private final ReadOnlyBooleanWrapper canRepeat = new ReadOnlyBooleanWrapper();
     /** Current background computation, interrupted whenever the game changes out from under it. */
     private ComputerWork worker;
     /** Whether the independent analysis workspace is active. */
@@ -108,15 +117,29 @@ final class GameViewModel {
     }
 
     /**
-     * Changes the play backend and invalidates queued output from the previous engine.
+     * Refreshes move labels in place and retires outstanding work only for a changed backend.
      *
      * @param preferences saved local configuration
      */
     void configure(AppSettings preferences) {
-        session.invalidateComputerTurn();
-        stopWorker();
+        var previous = settings;
         settings = preferences;
-        bottomSide.set(preferences.orientation());
+        if (previous.orientation() != preferences.orientation()) {
+            bottomSide.set(preferences.orientation());
+        }
+        if (previous.notation() != preferences.notation()) {
+            var path = session.positions();
+            var moves = session.moves();
+            for (int i = 0; i < moves.size(); i++) {
+                moveRows.set(i, moveLabel(path.get(i), moves.get(i)));
+            }
+        }
+        if (previous.external().equals(preferences.external()) && previous.options().equals(preferences.options())
+                && previous.book().equals(preferences.book()) && previous.tables().equals(preferences.tables())
+                && previous.fathom().equals(preferences.fathom())) {
+            return;
+        }
+        stopWorker();
         turnChanged();
         if (preferences.missingEngine()) {
             message.set("Externe Engine fehlt · In Einstellungen auswählen");
@@ -197,6 +220,14 @@ final class GameViewModel {
         publish();
     }
 
+    /**
+     * Supplies trustworthy clock boundaries for a finished local game only.
+     * @return history if the game has ended
+     */
+    Optional<TurnHistory> reviewTimes() {
+        return session.result().map(result -> session.checkpoint().history());
+    }
+
     /** Returns to live play while leaving an explicitly paused clock stopped. */
     void exitStudy() {
         studying = false;
@@ -209,6 +240,16 @@ final class GameViewModel {
      * @return study document of the current local game and its clock state
      */
     GameDocument copyGame() {
+        return copyGame(0);
+    }
+
+    /**
+     * Copies the full played line and selects the requested position in the copy.
+     *
+     * @param ply completed half-moves at the desired cursor
+     * @return independent analysis document
+     */
+    GameDocument copyGame(int ply) {
         var copy = new VariationTree(session.positions().getFirst());
         long parent = VariationTree.ROOT;
         for (Move move : session.moves()) {
@@ -219,7 +260,8 @@ final class GameViewModel {
         copy.setTags(Map.of("Result", score, "Date",
                 LocalDate.now().format(DateTimeFormatter.ofPattern("uuuu.MM.dd", Locale.ROOT))));
         var played = new GameDocument.PlayedGame(session.moves(), session.result(), session.clockSnapshot());
-        return new GameDocument(UUID.randomUUID(), copy, VariationTree.ROOT, Optional.of(played), Map.of());
+        long cursor = copy.pathTo(parent).get(ply).id();
+        return new GameDocument(UUID.randomUUID(), copy, cursor, Optional.of(played), Map.of());
     }
 
     /**
@@ -247,6 +289,7 @@ final class GameViewModel {
     void loadCheckpoint(Path source) throws IOException {
         session.restore(GameCheckpoint.read(source));
         stopWorker();
+        reviewedPly.set(-1);
         moveRows.clear();
         chooseOrientation();
         turnChanged();
@@ -297,6 +340,139 @@ final class GameViewModel {
         return session.setup();
     }
 
+    /**
+     * Exposes historical navigation separately from the live game.
+     *
+     * @return selected half-move count, or minus one for live play
+     */
+    ReadOnlyIntegerProperty reviewProperty() {
+        return reviewedPly.getReadOnlyProperty();
+    }
+
+    /**
+     * Resolves the selected position in the active game path.
+     *
+     * @return number of half-moves to the displayed position
+     */
+    int displayedPly() {
+        return reviewedPly.get() < 0 ? moveRows.size() : reviewedPly.get();
+    }
+
+    /**
+     * Changes only the displayed position. The live clock and search keep running.
+     *
+     * @param ply completed half-moves, clamped to the played game
+     */
+    void browse(int ply) {
+        reviewedPly.set(ply >= moveRows.size() ? -1 : Math.max(0, ply));
+        publish();
+    }
+
+    /**
+     * Jumps to a numbered white or black move using the actual starting position.
+     * A bare number selects the first available half-move of that turn.
+     *
+     * @param text move number optionally followed by one or three dots
+     * @return whether the requested move exists
+     */
+    boolean jump(String text) {
+        String target = text.strip();
+        if (!target.matches("[1-9][0-9]*(?:[.]|[.]{3})?")) {
+            return false;
+        }
+        var path = session.positions();
+        for (int i = 0; i < moveRows.size(); i++) {
+            var before = path.get(i);
+            String number = Integer.toString(before.fullmoveNumber());
+            if (target.equals(number) || target.equals(number + (before.sideToMove() == Side.WHITE ? "." : "..."))) {
+                browse(i + 1);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Finds the nearest playable start for an independent game without earlier repetitions.
+     *
+     * @param ply selected half-move count
+     * @return same or earlier playable position index, or minus one when none exists
+     */
+    int practicePly(int ply) {
+        var positions = session.positions();
+        for (int i = ply; i >= 0; i--) {
+            if (GameRules.automaticResult(List.of(positions.get(i))).isEmpty()) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * Reads the starting side of a chosen exercise without changing the displayed position.
+     *
+     * @param ply completed half-moves in the played line
+     * @return default human color
+     */
+    Side practiceSide(int ply) {
+        return session.positions().get(ply).sideToMove();
+    }
+
+    /**
+     * Prepares an untimed game with no connection to the recorded line.
+     *
+     * @param ply selected playable starting position
+     * @param human color chosen by the user
+     * @return setup for a separate computer opponent
+     */
+    GameSetup practiceSetup(int ply, Side human) {
+        return new GameSetup(session.positions().get(ply), Optional.of(human), settings.level());
+    }
+
+    /**
+     * Exposes a known previous decision in the live game.
+     *
+     * @return availability of takeback
+     */
+    ReadOnlyBooleanProperty undoableProperty() {
+        return canUndo.getReadOnlyProperty();
+    }
+
+    /**
+     * Exposes the next saved decision in the live game.
+     *
+     * @return availability of replay
+     */
+    ReadOnlyBooleanProperty repeatableProperty() {
+        return canRepeat.getReadOnlyProperty();
+    }
+
+    /** Returns to the beginning of the last human decision. */
+    void undo() {
+        if (canUndo.get()) {
+            historyChanged(session.undo());
+        }
+    }
+
+    /** Restores the exact continuation removed by the most recent undo. */
+    void redo() {
+        if (canRepeat.get()) {
+            historyChanged(session.redo());
+        }
+    }
+
+    /**
+     * Retires previous work and schedules a fresh reply only when still needed.
+     *
+     * @param changed whether the operation moved to a different ply
+     */
+    private void historyChanged(boolean changed) {
+        if (changed || session.result().isPresent()) {
+            stopWorker();
+            turnChanged();
+        }
+    }
+
     /** Switches the viewing angle independently of the position. */
     void flipBoard() {
         bottomSide.set(bottomSide.get() == BoardOrientation.WHITE ? BoardOrientation.BLACK : BoardOrientation.WHITE);
@@ -310,6 +486,7 @@ final class GameViewModel {
     void start(GameSetup setup) {
         stopWorker();
         session.start(setup);
+        reviewedPly.set(-1);
         moveRows.clear();
         chooseOrientation();
         turnChanged();
@@ -327,7 +504,7 @@ final class GameViewModel {
      * @param move legal move for the current snapshot
      */
     void play(Move move) {
-        if (!studying && session.playHuman(move)) {
+        if (!studying && reviewedPly.get() < 0 && session.playHuman(move)) {
             turnChanged();
         } else {
             sampleClocks();
@@ -371,6 +548,7 @@ final class GameViewModel {
 
     /** Cancels background computation when the window is closed or a game stops. */
     void stopWorker() {
+        session.invalidateComputerTurn();
         if (worker != null) {
             worker.thread().interrupt();
             worker = null;
@@ -483,7 +661,7 @@ final class GameViewModel {
         }
         if (preferences.book().isPresent() && request.path().size() <= 24) {
             publish.accept(new ComputerProgress("Eröffnungsbuch prüfen", Optional.empty()));
-            var book = new BookPlayer(BookPlayer.Source.load(preferences.book().orElseThrow()), engine);
+            var book = new BookPlayer(preferences.book().orElseThrow().source(), engine);
             var choice = book.choose(request.path(), new BookPlayer.Settings(BookPlayer.Strategy.MOST_OBSERVED, 24, 1, 0),
                     limits, stop::isInterrupted, iteration);
             return new ComputerAnswer(choice.searchResult().orElseGet(() -> externalReport(choice.move())), notice);
@@ -591,20 +769,38 @@ final class GameViewModel {
     private record ComputerAnswer(SearchReport report, String notice) {
     }
 
+    /**
+     * Formats one numbered row independently of stored and exported moves.
+     *
+     * @param before position before the move
+     * @param move legal half-move
+     * @return localized display text
+     */
+    private String moveLabel(Position before, Move move) {
+        return before.fullmoveNumber() + (before.sideToMove() == Side.WHITE ? ". " : "... ")
+                + settings.notation().display(San.format(before, move));
+    }
+
     /** Updates the affected FX properties from the game's canonical model. */
     private void publish() {
         Position position = session.position();
         List<Move> moves = session.moves();
         List<Position> path = session.positions();
-        boardSnapshot.set(position);
-        moveMarkings.set(new BoardMarkings(moves.isEmpty() ? Optional.empty() : Optional.of(moves.getLast()),
-                Map.of(), List.of()));
+        if (moveRows.size() > moves.size()) {
+            moveRows.remove(moves.size(), moveRows.size());
+        }
         for (int index = moveRows.size(); index < moves.size(); index++) {
             Position before = path.get(index);
-            moveRows.add(before.fullmoveNumber() + (before.sideToMove() == Side.WHITE ? ". " : "... ")
-                    + San.format(before, moves.get(index)));
+            moveRows.add(moveLabel(before, moves.get(index)));
         }
-        canPlay.set(!studying && session.humanTurn());
+        int ply = displayedPly();
+        boardSnapshot.set(path.get(ply));
+        moveMarkings.set(new BoardMarkings(ply == 0 ? Optional.empty() : Optional.of(moves.get(ply - 1)),
+                Map.of(), List.of()));
+        boolean live = !studying && reviewedPly.get() < 0;
+        canPlay.set(live && session.humanTurn());
+        canUndo.set(live && session.canUndo());
+        canRepeat.set(live && session.canRedo());
         runningGame.set(session.result().isEmpty());
         var clock = session.clockSnapshot();
         currentClock.set(clock);

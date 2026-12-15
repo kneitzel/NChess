@@ -23,6 +23,9 @@ try {
     $app = Join-Path $installed 'app'
     $expectedFiles = @(
         $launcher
+        (Join-Path $app 'LICENSE.md')
+        (Join-Path $app 'licenses\CC-BY-4.0.txt')
+        (Join-Path $app 'licenses\CC0-1.0.txt')
         (Join-Path $app 'THIRD-PARTY-NOTICES.md')
         (Join-Path $app 'licenses\NeitzelLib-MIT.txt')
         (Join-Path $app 'licenses\OpenJFX-GPL-2.0-Classpath.txt')
@@ -38,6 +41,11 @@ try {
         }
     }
 
+    $version = (Get-Item -LiteralPath $launcher).VersionInfo
+    if ($version.CompanyName -ne 'Konrad Neitzel' -or $version.FileDescription -ne 'NChess von Konrad Neitzel') {
+        throw 'Missing author in the Windows launcher properties.'
+    }
+
     $modules = @(Get-ChildItem -LiteralPath (Join-Path $app 'fx') -File -Filter '*.jar')
     if ($modules.Count -ne 3) {
         throw 'Expected exactly three named JavaFX module JARs.'
@@ -46,6 +54,63 @@ try {
         if (@($modules | Where-Object Name -Like "javafx-$module-*-win*.jar").Count -ne 1) {
             throw "Missing platform-specific JavaFX module $module."
         }
+    }
+
+    # Extract the icon Windows associates with the installed executable.
+    Add-Type -AssemblyName System.Drawing
+    $icon = [System.Drawing.Icon]::ExtractAssociatedIcon($launcher)
+    $bitmap = $icon.ToBitmap()
+    try {
+        $bitmap.Save((Join-Path $evidenceDirectory 'launcher.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+        $base = $bitmap.GetPixel([int]($bitmap.Width * 0.5), [int]($bitmap.Height * 0.8))
+        if ($base.R -lt 200 -or $base.G -lt 130 -or $base.B -gt 140) {
+            throw 'Unexpected Windows launcher artwork.'
+        }
+    } finally {
+        $bitmap.Dispose()
+        $icon.Dispose()
+    }
+
+    # Record version and digest for both providers, even for identical basenames.
+    $graphics = ($modules | Where-Object Name -Like 'javafx-graphics-*-win*.jar').FullName
+    $fx = Join-Path $scratch 'javafx'
+    [IO.Compression.ZipFile]::ExtractToDirectory($graphics, $fx)
+    $files = foreach ($root in @($fx, (Join-Path $installed 'runtime'))) {
+        foreach ($file in Get-ChildItem -LiteralPath $root -File -Recurse -Filter '*.dll') {
+            $info = $file.VersionInfo
+            $version = '{0}.{1}.{2}.{3}' -f $info.FileMajorPart, $info.FileMinorPart, $info.FileBuildPart, $info.FilePrivatePart
+            [pscustomobject]@{
+                Origin = Split-Path $root -Leaf
+                File = [IO.Path]::GetRelativePath($root, $file.FullName)
+                Version = $version
+                Company = $info.CompanyName
+                SHA256 = (Get-FileHash -LiteralPath $file.FullName).Hash
+            }
+        }
+    }
+    $files | Export-Csv -NoTypeInformation -LiteralPath (Join-Path $evidenceDirectory 'native.csv')
+    Copy-Item -LiteralPath (Join-Path $env:JAVA_HOME 'release') -Destination (Join-Path $evidenceDirectory 'jdk.txt')
+    $actual = Join-Path $installed 'runtime\lib\modules'
+    # Recreate jpackage's stripped runtime from the runner's exact JDK.
+    $modulesLine = Get-Content -LiteralPath (Join-Path $installed 'runtime\release') |
+        Where-Object { $_ -like 'MODULES=*' }
+    $names = ($modulesLine.Split('"')[1] -split ' ') -join ','
+    $rebuilt = Join-Path $scratch 'regenerated'
+    & (Join-Path $env:JAVA_HOME 'bin\jlink.exe') --add-modules $names --strip-native-commands --strip-debug --no-man-pages --no-header-files --output $rebuilt
+    if ($LASTEXITCODE) { throw 'Cannot rebuild Java modules.' }
+    $reference = Join-Path $rebuilt 'lib\modules'
+    foreach ($pair in @(@('image',$actual), @('rebuilt',$reference))) {
+        $directory = Join-Path $scratch $pair[0]
+        & (Join-Path $env:JAVA_HOME 'bin\jimage.exe') extract --dir $directory $pair[1]
+        if ($LASTEXITCODE) { throw 'Cannot inspect Java modules.' }
+        $rows = foreach ($item in [IO.Directory]::EnumerateFiles($directory, '*', [IO.SearchOption]::AllDirectories)) {
+            $stream = [IO.File]::OpenRead($item)
+            try {
+                $digest = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($stream))
+                "$digest  $([IO.Path]::GetRelativePath($directory, $item))"
+            } finally { $stream.Dispose() }
+        }
+        $rows | Set-Content -LiteralPath (Join-Path $evidenceDirectory ($pair[0] + '-modules.sha256'))
     }
 
     $inventory = Get-ChildItem -LiteralPath $app -File -Recurse | ForEach-Object {

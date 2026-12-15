@@ -36,7 +36,13 @@ final class StudyKnowledge {
      */
     static Findings inspect(List<Position> path, Optional<OpeningBook> book, AppSettings settings) {
         Position root = path.getLast();
-        var names = book.flatMap(value -> value.identify(path));
+        var indexes = new ArrayList<OpeningBook>();
+        // The three old sample labels are already covered by the full dictionary.
+        var dictionary = LocalBook.Bundled.NAMES.book();
+        book.filter(value -> dictionary.isEmpty() || value != LocalBook.Bundled.EXAMPLES.book().orElse(null))
+                .ifPresent(indexes::add);
+        dictionary.ifPresent(indexes::add);
+        var names = OpeningBook.match(path, indexes);
         var samples = book.flatMap(value -> value.lookup(root)).map(OpeningBook.Entry::candidates).orElse(List.of())
                 .stream().filter(candidate -> ChessRules.isLegal(root, candidate.move())).toList();
         var lessons = new ArrayList<Lesson>();
@@ -137,12 +143,12 @@ final class StudyKnowledge {
     /**
      * Separate observations and teaching evidence for a selected position.
      *
-     * @param name best opening name along the known path
+     * @param match aliases and distance to the last named node
      * @param source version and observation provenance
      * @param moves legal opening candidates with counts
      * @param lessons available endgame lessons
      */
-    record Findings(Optional<OpeningBook.Name> name, Optional<OpeningBook.Metadata> source,
+    record Findings(Optional<OpeningBook.Match> match, Optional<OpeningBook.Metadata> source,
                     List<OpeningBook.Statistics> moves, List<Lesson> lessons) {
 
         /** Captures the available lessons as an immutable result. */

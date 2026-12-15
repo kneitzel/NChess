@@ -244,6 +244,12 @@ final class AnalysisPane extends VBox {
         overview.setText(text);
     }
 
+    /** Relabels the existing analysis without starting another engine search. */
+    void refreshNotation() {
+        candidates.refresh();
+        showCandidate();
+    }
+
     /** Displays and previews one candidate without modifying the study. */
     private void showCandidate() {
         stopPreview();
@@ -260,7 +266,7 @@ final class AnalysisPane extends VBox {
         var selected = candidate.line();
         adopt.setDisable(selected.isEmpty());
         previewMove.set(candidate.move());
-        String pv = selected.map(line -> AnalysisText.variation(finding.key().path().getLast(), line.variation()))
+        String pv = selected.map(line -> AnalysisText.variation(finding.key().path().getLast(), line.variation(), model.notation()))
                 .orElse("Keine vollständig gesuchte Variante.");
         var terms = candidate.deltas().stream().sorted(Comparator.comparingLong(
                 (MoveAnalysis.FeatureDelta term) -> Math.abs(term.numerator())).reversed()).limit(3)
@@ -320,7 +326,7 @@ final class AnalysisPane extends VBox {
     }
 
     /** Formats a candidate against the position captured with it. */
-    private static final class CandidateCell extends ListCell<CandidateRow> {
+    private final class CandidateCell extends ListCell<CandidateRow> {
 
         /** Creates one virtualized candidate row. */
         CandidateCell() {
@@ -340,7 +346,7 @@ final class AnalysisPane extends VBox {
             } else {
                 String score = item.candidate().line().map(line -> AnalysisText.score(line.score(), line.bound())
                         + " · Tiefe " + line.depth()).orElse("Keine fertige Tiefe");
-                setText(San.format(item.root(), item.candidate().move()) + "   " + score);
+                setText(model.notation().display(San.format(item.root(), item.candidate().move())) + "   " + score);
             }
         }
     }

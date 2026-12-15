@@ -100,7 +100,14 @@ final class ArchiveActions implements AutoCloseable {
             item("Dokument speichern unter …", () -> chooseFile(true)),
             item("Partiedaten bearbeiten", this::editMetadata),
             item("Im Partiearchiv speichern", this::saveArchive),
+            item("Eigene Lichess-Partien …", () -> LichessDialog.open(owner.get(), recoveryFile.toAbsolutePath().getParent())),
             item("Partiearchiv durchsuchen", this::browse),
+            item("Stellung und Struktur suchen …", () -> SearchDialog.open(owner.get(),
+                    recoveryFile.toAbsolutePath().getParent(), study.selectionProperty().get().node().position())
+                    .ifPresent(document -> {
+                        saveRecovery();
+                        study.open(document);
+                    })),
             item("Autosicherung öffnen", () -> openAsync(() -> GameDocuments.read(recoveryFile)))};
     }
 
