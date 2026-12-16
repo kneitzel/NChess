@@ -200,3 +200,48 @@
     -fx-border-insets: 0, 1;
     -fx-border-style: solid, dotted;
 }
+
+#about-window, #about-window .scroll-pane, #about-window .viewport,
+#about-window .tab:selected {
+    -fx-background-color: #f9f6ef;
+}
+
+#about-window .tab-header-background {
+    -fx-background-color: #e8e4d8;
+}
+
+#about-window .tab {
+    -fx-padding: 7 11;
+}
+
+#about-window .label {
+    -fx-text-fill: #24352e;
+    -fx-line-spacing: 3;
+}
+
+#about-window .about-banner {
+    -fx-background-color: #253b33;
+    -fx-background-radius: 10;
+    -fx-padding: 16 24;
+}
+
+#about-window .about-banner .label {
+    -fx-text-fill: #fff3dc;
+}
+
+#about-window .about-title {
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+}
+
+#about-window .about-section {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-padding: 5 0 0 0;
+}
+
+#about-window .hyperlink {
+    -fx-text-fill: #17624e;
+    -fx-underline: true;
+    -fx-padding: 2 0;
+}

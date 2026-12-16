@@ -184,6 +184,24 @@ side to move and does not decide a repetition claim in a different game.
 See the [original exercises](src/main/resources/de/neitzel/nchess/endings/lesson.properties)
 under [CC BY 4.0](licenses/CC-BY-4.0.txt).
 
+## About NChess
+
+Open **Hilfe → Über NChess**. The four tabs show the version and project links,
+German acknowledgements, original license texts, and system information. The
+window is non-modal. A running clock continues while it is open. Project links
+open the system browser only when clicked. The license links work offline.
+Select individual Java module notices in **Lizenzen**. In the complete desktop
+downloads the corresponding source archives are separate from the launcher.
+
+**Systeminformationen kopieren** copies the displayed technical summary.
+The engine selection is identified as internal or external. An external
+executable name or engine response shown separately stays out of the copy,
+as do paths, engine options, player data and games.
+
+The [bilingual catalogue](src/main/resources/de/neitzel/nchess/credits.tsv)
+also generates the English acknowledgement tables. See the
+[maintenance and review instructions](RIGHTS.md#maintaining-credits).
+
 ## Acknowledgements and licenses
 
 NChess code, tests, scripts and technical documentation by Konrad Neitzel
@@ -230,7 +248,7 @@ starting Maven. On macOS use the JDK bundle's `Contents/Home` directory.
 The earlier Homebrew runtime referenced libraries outside the application.
 Check the Maven JVM with `./mvnw --version` before building.
 
-NChess 1.0.0 resolves NeitzelLib 1.0.12 from the configured Maven registry.
+NChess resolves NeitzelLib 1.0.12 from the configured Maven registry.
 Run `./mvnw clean verify javadoc:test-javadoc` from the NChess checkout.
 To build both projects from source, use the matching release tags and an
 isolated development repository. Start in the directory containing both checkouts.

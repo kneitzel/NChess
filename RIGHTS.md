@@ -10,6 +10,33 @@ For each commit, inspect the staged diff, sources, terms, credits, intended uses
 and unresolved issues. Run `.git/hooks/pre-commit`. Follow the printed command
 only after reviewing the actual change. The push hook rechecks local records.
 
+## Maintaining credits
+
+Edit [credits.tsv](src/main/resources/de/neitzel/nchess/credits.tsv) for any
+new component, asset, data source, tool or integration. Keep one stable ID per
+row, a scope, display name, reviewed version, HTTPS source, applicable terms,
+local texts, Maven coordinates, English and German descriptions and resources.
+Separate lists with commas. Use `-` for empty lists. Resource paths are relative
+to the catalogue directory. Use `legal/` for Java module documents. Keep original
+license files byte-exact. Review the copyright holders, intended uses and
+upstream terms independently. Check website acknowledgements where relevant.
+
+From the project directory run
+
+```sh
+python3 scripts/check-nchess-rights write-credits
+python3 scripts/check-nchess-rights credits
+python3 scripts/test-credits.py
+```
+
+Review the generated section of [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md#acknowledgements)
+and keep the additional legal notices below it intact. Stage both files.
+The local hook checks staged rows, resources, license coverage and Maven
+dependencies. CI checks the rendering again. The packaged smoke test also
+checks transitive runtime JARs and the presence of the listed original texts.
+The checks cannot determine authorship, legal compatibility or coverage of
+new native code and services. Review those manually before use.
+
 ## Current policy
 
 The owner deferred the additional signature and server requirements in

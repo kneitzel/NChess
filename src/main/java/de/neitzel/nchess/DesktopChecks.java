@@ -50,6 +50,7 @@ final class DesktopChecks {
                 && "NChess von Konrad Neitzel".equals(stage.getTitle()), "Missing author in window title");
         view.applyCss();
         view.layout();
+        verifyAbout(view);
         var board = (ChessBoard) view.lookup(".chess-board");
         require(board != null && board.getPosition().equals(Position.initial())
                 && board.lookupAll(".chess-square").size() == 64, "Initial board not rendered");
@@ -84,6 +85,85 @@ final class DesktopChecks {
         verifyLesson(view.study());
         return "NChess offline check passed: legal game, paused live study, B20, defensive fork line, "
                 + "exact rook mate, native document and annotated PGN round-trip.";
+    }
+
+    /**
+     * Verifies the actual help action and original license documents without external navigation.
+     * @param view current desktop
+     * @throws IOException if a packaged notice or catalogue is missing
+     */
+    private static void verifyAbout(MainView view) throws IOException {
+        var help = (javafx.scene.control.MenuButton) view.lookup("#help-menu");
+        require(help != null && help.getItems().getFirst().getText().equals("Über NChess"), "Missing help menu");
+        help.getItems().getFirst().fire();
+        var window = javafx.stage.Window.getWindows().stream().filter(AboutWindow.class::isInstance)
+                .map(AboutWindow.class::cast).findFirst().orElseThrow();
+        try {
+            var tabs = (TabPane) ((javafx.scene.layout.BorderPane) window.getScene().getRoot()).getCenter();
+            require(tabs.getTabs().size() == 4, "Missing information tab");
+            tabs.getSelectionModel().select(1);
+            var thanks = ((javafx.scene.control.ScrollPane) tabs.getTabs().get(1).getContent()).getContent();
+            var license = thanks.lookupAll(".hyperlink").stream().map(javafx.scene.control.Hyperlink.class::cast)
+                    .filter(link -> link.getText().equals("CC0 1.0")).findFirst().orElseThrow();
+            license.fire();
+            require(tabs.getSelectionModel().getSelectedIndex() == 2, "License navigation failed");
+            var tab = tabs.getTabs().get(2).getContent();
+            var viewer = (javafx.scene.control.TextArea) tab.lookup("#license-text");
+            require(viewer.getText().contains("CC0 1.0"), "Opening license not displayed");
+            var combo = (javafx.scene.control.ComboBox<?>) tab.lookup("#license-selector");
+            int mit = combo.getItems().indexOf("LICENSE.md");
+            combo.getSelectionModel().select(mit);
+            require(viewer.getText().contains("MIT License") && !viewer.isEditable(), "MIT text not displayed");
+            var credits = Credits.load();
+            tabs.getSelectionModel().select(3);
+            var system = ((javafx.scene.control.ScrollPane) tabs.getTabs().get(3).getContent()).getContent();
+            var report = (javafx.scene.control.Label) system.lookup("#system-info");
+            require(report.getText().contains(credits.version()) && system.lookup("#copy-system") != null,
+                    "Missing system report");
+            for (var row : credits.entries()) {
+                for (String file : row.texts()) {
+                    require(!Credits.document(file).isBlank(), "Missing license " + file);
+                }
+            }
+            if (System.getProperty("jpackage.app-path") != null) {
+                verifyLibraries(credits);
+            }
+        } finally {
+            window.close();
+        }
+    }
+
+    /**
+     * Rejects uncredited runtime JARs, including transitive dependencies in a desktop image.
+     * @param credits expected packaged libraries
+     * @throws IOException if the launcher directory cannot be inspected
+     */
+    private static void verifyLibraries(Credits credits) throws IOException {
+        java.nio.file.Path app;
+        try {
+            app = java.nio.file.Path.of(NChess.class.getProtectionDomain().getCodeSource().getLocation().toURI()).getParent();
+        } catch (java.net.URISyntaxException invalid) {
+            throw new IOException(invalid);
+        }
+        var expected = new java.util.HashSet<String>();
+        expected.add("nchess-" + credits.version());
+        for (var row : credits.entries()) {
+            if (row.group().equals("Application")) {
+                for (String artifact : row.artifacts()) {
+                    expected.add(artifact.split(":")[1] + "-" + row.version());
+                }
+            }
+        }
+        try (var paths = Files.walk(app)) {
+            for (var path : paths.filter(file -> file.toString().endsWith(".jar")).toList()) {
+                String stem = path.getFileName().toString().replaceFirst("[.]jar$", "");
+                if (path.getParent().equals(app.resolve("fx"))) {
+                    stem = stem.replaceFirst("-(mac|win|linux)(-aarch64)?$", "");
+                }
+                require(expected.remove(stem), "Uncredited or duplicate library " + path.getFileName());
+            }
+        }
+        require(expected.isEmpty(), "Missing libraries " + expected);
     }
 
     /**
