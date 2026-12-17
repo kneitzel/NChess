@@ -160,6 +160,32 @@ final class TakebackTest {
         assertEquals(4, game.moves().size());
     }
 
+    /**
+     * Taking back Black's decision removes the next row and clears the preceding reply.
+     *
+     * @param dir isolated checkpoint directory
+     * @throws IOException if the local game cannot be saved or restored
+     */
+    @Test
+    void notationFollowsBlackTakebackAcrossRows(@TempDir Path dir) throws IOException {
+        game.start(new GameSetup(Position.initial(), Optional.of(Side.BLACK), GameSetup.Level.BEGINNER));
+        answer("e2e4", 0);
+        play("e7e5", 0);
+        answer("g1f3", 0);
+        var file = dir.resolve("black.nchess-state");
+        game.checkpoint().write(file);
+        var model = new GameViewModel();
+        model.loadCheckpoint(file);
+        var line = List.of(new NotationRow(1, 1, "e4", "e5"), new NotationRow(2, 3, "Nf3", ""));
+        assertEquals(line, model.notation());
+        model.undo();
+        assertEquals(List.of(new NotationRow(1, 1, "e4", "")), model.notation());
+        assertEquals(1, model.displayedPly());
+        model.redo();
+        assertEquals(line, model.notation());
+        assertEquals(3, model.displayedPly());
+    }
+
     /** A custom starting side determines who owns the first decision. */
     @Test
     void blackDecisionAfterComputerOpeningAndBlackStart() {

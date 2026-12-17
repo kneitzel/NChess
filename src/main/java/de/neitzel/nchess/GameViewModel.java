@@ -80,9 +80,9 @@ final class GameViewModel {
     private final ReadOnlyObjectWrapper<BoardMarkings> moveMarkings =
             new ReadOnlyObjectWrapper<>(this, "markings", BoardMarkings.EMPTY);
     /** Notation rows of the local game. */
-    private final ObservableList<String> moveRows = FXCollections.observableArrayList();
+    private final ObservableList<NotationRow> moveRows = FXCollections.observableArrayList();
     /** Read-only view of the changing notation rows. */
-    private final ObservableList<String> readonlyRows = FXCollections.unmodifiableObservableList(moveRows);
+    private final ObservableList<NotationRow> readonlyRows = FXCollections.unmodifiableObservableList(moveRows);
     /** Selected historical ply, or minus one to follow live play. */
     private final ReadOnlyIntegerWrapper reviewedPly = new ReadOnlyIntegerWrapper(-1);
     /** Whether the live decision can be removed. */
@@ -130,8 +130,8 @@ final class GameViewModel {
         if (previous.notation() != preferences.notation()) {
             var path = session.positions();
             var moves = session.moves();
-            for (int i = 0; i < moves.size(); i++) {
-                moveRows.set(i, moveLabel(path.get(i), moves.get(i)));
+            for (int i = 0; i < moveRows.size(); i++) {
+                moveRows.set(i, notationRow(i, path, moves));
             }
         }
         if (previous.external().equals(preferences.external()) && previous.options().equals(preferences.options())
@@ -323,11 +323,11 @@ final class GameViewModel {
     }
 
     /**
-     * Exposes the current notation to a list view.
+     * Exposes the current notation as one row per full move.
      *
      * @return read-only observable move rows
      */
-    ObservableList<String> notation() {
+    ObservableList<NotationRow> notation() {
         return readonlyRows;
     }
 
@@ -355,7 +355,7 @@ final class GameViewModel {
      * @return number of half-moves to the displayed position
      */
     int displayedPly() {
-        return reviewedPly.get() < 0 ? moveRows.size() : reviewedPly.get();
+        return reviewedPly.get() < 0 ? plyCount() : reviewedPly.get();
     }
 
     /**
@@ -364,7 +364,7 @@ final class GameViewModel {
      * @param ply completed half-moves, clamped to the played game
      */
     void browse(int ply) {
-        reviewedPly.set(ply >= moveRows.size() ? -1 : Math.max(0, ply));
+        reviewedPly.set(ply >= plyCount() ? -1 : Math.max(0, ply));
         publish();
     }
 
@@ -381,7 +381,7 @@ final class GameViewModel {
             return false;
         }
         var path = session.positions();
-        for (int i = 0; i < moveRows.size(); i++) {
+        for (int i = 0; i < plyCount(); i++) {
             var before = path.get(i);
             String number = Integer.toString(before.fullmoveNumber());
             if (target.equals(number) || target.equals(number + (before.sideToMove() == Side.WHITE ? "." : "..."))) {
@@ -770,15 +770,50 @@ final class GameViewModel {
     }
 
     /**
-     * Formats one numbered row independently of stored and exported moves.
+     * Counts played half-moves, including incomplete turns at either end.
      *
-     * @param before position before the move
-     * @param move legal half-move
-     * @return localized display text
+     * @return live position index
      */
-    private String moveLabel(Position before, Move move) {
-        return before.fullmoveNumber() + (before.sideToMove() == Side.WHITE ? ". " : "... ")
-                + settings.notation().display(San.format(before, move));
+    int plyCount() {
+        return moveRows.isEmpty() ? 0 : moveRows.getLast().lastPly();
+    }
+
+    /**
+     * Locates a move in the score sheet relative to the starting position.
+     *
+     * @param ply one-based half-move index
+     * @return zero-based row
+     */
+    int notationIndex(int ply) {
+        return (ply - 1 + (setup().start().sideToMove() == Side.BLACK ? 1 : 0)) / 2;
+    }
+
+    /**
+     * Formats one move with its number for captions and practice dialogs.
+     *
+     * @param ply one-based half-move index
+     * @return numbered localized move
+     */
+    String moveLabel(int ply) {
+        return moveRows.get(notationIndex(ply)).label(ply);
+    }
+
+    /**
+     * Builds one turn using the position before each recorded half-move.
+     *
+     * @param row zero-based turn in this game
+     * @param path positions including the start
+     * @param moves recorded half-moves
+     * @return both localized moves, leaving unplayed cells empty
+     */
+    private NotationRow notationRow(int row, List<Position> path, List<Move> moves) {
+        int whitePly = 2 * row + (path.getFirst().sideToMove() == Side.WHITE ? 1 : 0);
+        var initials = settings.notation();
+        var first = path.get(Math.max(0, whitePly - 1));
+        String white = whitePly == 0 ? "" : initials.display(San.format(first, moves.get(whitePly - 1)));
+        String black = whitePly >= moves.size() ? ""
+                : initials.display(San.format(path.get(whitePly), moves.get(whitePly)));
+        return new NotationRow(first.fullmoveNumber(), whitePly, white, black);
     }
 
     /** Updates the affected FX properties from the game's canonical model. */
@@ -786,12 +821,19 @@ final class GameViewModel {
         Position position = session.position();
         List<Move> moves = session.moves();
         List<Position> path = session.positions();
-        if (moveRows.size() > moves.size()) {
-            moveRows.remove(moves.size(), moveRows.size());
-        }
-        for (int index = moveRows.size(); index < moves.size(); index++) {
-            Position before = path.get(index);
-            moveRows.add(moveLabel(before, moves.get(index)));
+        int previous = plyCount();
+        if (previous != moves.size()) {
+            int rows = moves.isEmpty() ? 0 : notationIndex(moves.size()) + 1;
+            if (moveRows.size() > rows) {
+                moveRows.remove(rows, moveRows.size());
+            }
+            int changed = notationIndex(Math.min(previous, moves.size()) + 1);
+            if (changed < moveRows.size()) {
+                moveRows.set(changed, notationRow(changed, path, moves));
+            }
+            while (moveRows.size() < rows) {
+                moveRows.add(notationRow(moveRows.size(), path, moves));
+            }
         }
         int ply = displayedPly();
         boardSnapshot.set(path.get(ply));

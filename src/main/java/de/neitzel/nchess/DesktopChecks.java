@@ -22,6 +22,7 @@ import de.neitzel.chessfx.ChessBoard;
 import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.MenuButton;
+import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -62,7 +63,7 @@ final class DesktopChecks {
             model.play(UciMove.parse(token));
         }
         require(!model.inProgressProperty().get() && !board.isEditable()
-                && model.notation().getLast().equals("2... Qh4#"), "Complete live game was not adjudicated");
+                && model.moveLabel(4).equals("2... Qh4#"), "Complete live game was not adjudicated");
         require(board.getMarkings().lastMove().orElseThrow().equals(UciMove.parse("d8h4")), "Last move marker missing");
 
         verifyPlayback(view, model, board);
@@ -222,6 +223,27 @@ final class DesktopChecks {
     }
 
     /**
+     * Selects both moves on the first row of the finished game.
+     *
+     * @param table actual notation control
+     * @param model owner of the displayed position
+     * @param <T> row type of the control found in the scene
+     */
+    private static <T> void verifyNotation(TableView<T> table, GameViewModel model) {
+        var columns = table.getColumns();
+        require(table.getItems().size() == 2 && columns.get(1).getCellData(0).equals("f3")
+                && columns.get(2).getCellData(0).equals("e5") && columns.get(2).getCellData(1).equals("Qh4#"),
+                "Notation did not pair the moves");
+        var selection = table.getSelectionModel();
+        selection.clearAndSelect(0, columns.get(1));
+        require(model.displayedPly() == 1, "White move did not select its position");
+        selection.clearAndSelect(0, columns.get(2));
+        require(model.displayedPly() == 2, "Black reply did not select its position");
+        selection.clearAndSelect(1, columns.get(2));
+        require(model.reviewProperty().get() == -1, "Last move did not return to live play");
+    }
+
+    /**
      * Exercises read-only playback and sketch input on the completed game.
      *
      * @param view current desktop
@@ -230,6 +252,7 @@ final class DesktopChecks {
      */
     private static void verifyPlayback(MainView view, GameViewModel model, ChessBoard board) {
         String exported = Pgn.format(model.copyGame().tree());
+        verifyNotation((TableView<?>) view.lookup("#notation-moves"), model);
         var play = (Button) view.lookup("#review-play");
         play.fire();
         require(model.displayedPly() == 0 && play.getText().equals("Pause"), "Review did not start");
@@ -274,7 +297,7 @@ final class DesktopChecks {
         require(model.notation().isEmpty() && board.getMarkings().lastMove().isEmpty()
                 && !model.clockProperty().get().running() && !redo.isDisabled(), "Takeback did not pause");
         redo.fire();
-        require(model.notation().equals(List.of("1. e4")) && board.getPosition().equals(after)
+        require(model.notation().equals(List.of(new NotationRow(1, 1, "e4", ""))) && board.getPosition().equals(after)
                 && !model.clockProperty().get().running() && redo.isDisabled(), "Redo did not restore the decision");
         require(((MenuButton) view.lookup("#practice")).getItems().size() == 2, "Practice options missing");
     }

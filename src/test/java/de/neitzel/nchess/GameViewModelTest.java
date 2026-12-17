@@ -70,7 +70,8 @@ final class GameViewModelTest {
         model.browse(4);
         assertEquals(original, model.positionProperty().get());
         assertFalse(model.clockProperty().get().running());
-        assertEquals(4, model.notation().size());
+        assertEquals(4, model.plyCount());
+        assertEquals(2, model.notation().size());
     }
 
     /** A terminal position offers an earlier exercise only when the path contains one. */
