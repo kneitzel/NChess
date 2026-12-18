@@ -34,6 +34,10 @@ final class NavigationTest {
         for (String token : List.of("e8d7", "e1g1", "d7c6")) {
             game.play(UciMove.parse(token));
         }
+        assertEquals(List.of(new NotationRow(42, 0, "", "Kd7"),
+                new NotationRow(43, 2, "O-O", "Kc6")), game.notation());
+        assertEquals("42... Kd7", game.moveLabel(1));
+        assertEquals("43. O-O", game.moveLabel(2));
         assertTrue(game.jump("42"));
         assertEquals(1, game.displayedPly());
         assertTrue(game.jump("43."));
@@ -65,7 +69,8 @@ final class NavigationTest {
         game.configure(new AppSettings(defaults.level(), defaults.clock(), BoardOrientation.WHITE,
                 AppSettings.Theme.CONTRAST, PieceNotation.GERMAN, true, Optional.empty(), Optional.empty(),
                 Optional.empty(), Optional.empty(), Map.of()));
-        assertEquals(List.of("1. e4", "1... e5", "2. Sf3", "2... Sc6", "3. Lb5"), game.notation());
+        assertEquals(List.of(new NotationRow(1, 1, "e4", "e5"), new NotationRow(2, 3, "Sf3", "Sc6"),
+                new NotationRow(3, 5, "Lb5", "")), game.notation());
         assertEquals(reviewed, game.positionProperty().get());
         assertEquals(4, game.displayedPly());
         assertTrue(game.clockProperty().get().running());
@@ -73,11 +78,12 @@ final class NavigationTest {
         var study = new StudyViewModel();
         study.open(game.copyGame(5));
         study.displayPieces(PieceNotation.GERMAN);
-        assertEquals(game.notation(), study.line(study.selectionProperty().get()));
+        assertEquals(java.util.stream.IntStream.rangeClosed(1, game.plyCount()).mapToObj(game::moveLabel).toList(),
+                study.line(study.selectionProperty().get()));
         assertEquals(pgn, Pgn.format(study.snapshot()));
         assertFalse(study.edited());
         game.configure(defaults);
-        assertEquals("2. Nf3", game.notation().get(2));
+        assertEquals("2. Nf3", game.moveLabel(3));
     }
 
     /** File letters, mate suffixes and promotion choices retain their meaning. */

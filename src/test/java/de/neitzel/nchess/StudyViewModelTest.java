@@ -70,7 +70,7 @@ final class StudyViewModelTest {
         study.play(UciMove.parse("d2d4"));
         study.annotate(new NodeAnnotations(List.of(), List.of("Studienzweig"), List.of(1)));
         assertFalse(game.humanTurnProperty().get());
-        assertEquals(List.of("1. e4"), game.notation());
+        assertEquals(List.of(new NotationRow(1, 1, "e4", "")), game.notation());
         game.exitStudy();
         assertEquals(Fen.parse("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1"),
                 game.positionProperty().get());

@@ -1,10 +1,16 @@
 package de.neitzel.nchess;
 
 import java.util.List;
+import java.util.function.Function;
 
 import de.neitzel.chess.Side;
 import de.neitzel.chessfx.ChessBoard;
+import javafx.application.Platform;
+import javafx.beans.InvalidationListener;
 import javafx.beans.binding.Bindings;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.geometry.Pos;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -15,7 +21,8 @@ import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
-import javafx.scene.control.ListView;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.layout.HBox;
@@ -29,7 +36,13 @@ final class NotationPane extends VBox {
     private final GameViewModel model;
     /** Automatic cursor navigation independent of the live clock. */
     private final GamePlayback playback;
-    /** Suppresses feedback from selecting the cursor row programmatically. */
+    /** The chronological score sheet with independent half-move selection. */
+    private final TableView<NotationRow> moves;
+    /** White move column. */
+    private final TableColumn<NotationRow, String> white = column("Weiß", NotationRow::white);
+    /** Black move column. */
+    private final TableColumn<NotationRow, String> black = column("Schwarz", NotationRow::black);
+    /** Suppresses feedback from selecting the cursor cell programmatically. */
     private boolean selecting;
 
     /**
@@ -43,38 +56,15 @@ final class NotationPane extends VBox {
         this.model = model;
         playback = new GamePlayback(model);
         getStyleClass().add("notation-pane");
-        var moves = new ListView<>(model.notation());
-        moves.setOnMousePressed(event -> pausePlayback());
-        moves.setPlaceholder(new Label("Noch keine Züge"));
-        moves.setAccessibleText("Partienotation");
-        moves.setMinHeight(42);
-        setVgrow(moves, Priority.ALWAYS);
-        moves.getSelectionModel().selectedIndexProperty().addListener((observable, old, selected) -> {
-            if (!selecting && selected.intValue() >= 0) {
-                playback.seek(selected.intValue() + 1);
-            }
-        });
-        model.reviewProperty().addListener(observable -> {
-            selecting = true;
-            try {
-                int row = model.displayedPly() - 1;
-                if (model.reviewProperty().get() < 0 || row < 0) {
-                    moves.getSelectionModel().clearSelection();
-                } else {
-                    moves.getSelectionModel().select(row);
-                }
-                moves.scrollTo(Math.max(0, row));
-            } finally {
-                selecting = false;
-            }
-        });
+        moves = new TableView<>(FXCollections.observableArrayList(model.notation()));
+        configureMoves();
         var caption = new Label();
         caption.textProperty().bind(Bindings.createStringBinding(() -> {
             int ply = model.reviewProperty().get();
             if (ply < 0) {
                 return "Aktuelle Stellung";
             }
-            return ply == 0 ? "Rückblick · Anfang" : "Rückblick · " + model.notation().get(ply - 1);
+            return ply == 0 ? "Rückblick · Anfang" : "Rückblick · " + model.moveLabel(ply);
         }, model.reviewProperty(), model.notation()));
         caption.getStyleClass().add("notation-position");
         var analysis = new MenuItem("In der Analyse üben");
@@ -89,6 +79,98 @@ final class NotationPane extends VBox {
         HBox.setHgrow(caption, Priority.ALWAYS);
         heading.setAlignment(Pos.CENTER_LEFT);
         getChildren().addAll(heading, moves, navigation(), transport(), decisions(model));
+    }
+
+    /** Connects the fixed move columns to the individual positions in the game. */
+    private void configureMoves() {
+        moves.setId("notation-moves");
+        moves.setOnMousePressed(event -> pausePlayback());
+        moves.setPlaceholder(new Label("Noch keine Züge"));
+        moves.setAccessibleText("Partienotation");
+        moves.setMinHeight(65);
+        setVgrow(moves, Priority.ALWAYS);
+        var number = column("Nr.", row -> row.number() + ".");
+        number.setStyle("-fx-alignment: CENTER-RIGHT;");
+        number.setPrefWidth(52);
+        number.setResizable(false);
+        moves.getColumns().addAll(List.of(number, white, black));
+        moves.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        moves.getSelectionModel().setCellSelectionEnabled(true);
+        var selected = moves.getSelectionModel().getSelectedCells();
+        selected.addListener((InvalidationListener) observable -> {
+            if (selecting || selected.isEmpty()) {
+                return;
+            }
+            var cell = selected.getFirst();
+            var row = moves.getItems().get(cell.getRow());
+            int ply = row.whitePly() + (cell.getTableColumn() == black ? 1 : 0);
+            if (cell.getTableColumn() == number || ply == 0 || ply > row.lastPly()) {
+                // Finish notifying the table skin before restoring a non-move selection.
+                Platform.runLater(this::selectPosition);
+            } else if (ply != model.displayedPly()) {
+                playback.seek(ply);
+            }
+        });
+        model.reviewProperty().addListener(observable -> selectPosition());
+        model.notation().addListener((ListChangeListener<NotationRow>) change -> {
+            // TableView can select a neighbour when a turn is removed during takeback.
+            selecting = true;
+            try {
+                while (change.next()) {
+                    var items = moves.getItems();
+                    if (change.wasReplaced() && change.getRemovedSize() == 1 && change.getAddedSize() == 1) {
+                        items.set(change.getFrom(), change.getAddedSubList().getFirst());
+                    } else {
+                        items.remove(change.getFrom(), change.getFrom() + change.getRemovedSize());
+                        items.addAll(change.getFrom(), change.getAddedSubList());
+                    }
+                }
+            } finally {
+                selecting = false;
+            }
+            selectPosition();
+        });
+        selectPosition();
+    }
+
+    /**
+     * Keeps the game order and the side of each move fixed.
+     *
+     * @param heading column name
+     * @param text cell content
+     * @return read-only notation column
+     */
+    private static TableColumn<NotationRow, String> column(String heading, Function<NotationRow, String> text) {
+        var column = new TableColumn<NotationRow, String>(heading);
+        column.setSortable(false);
+        column.setReorderable(false);
+        column.setCellValueFactory(cell -> new ReadOnlyStringWrapper(text.apply(cell.getValue())));
+        return column;
+    }
+
+    /** Highlights the displayed half-move without reselecting a user click. */
+    private void selectPosition() {
+        var selection = moves.getSelectionModel();
+        int ply = model.displayedPly();
+        selecting = true;
+        try {
+            if (ply == 0) {
+                selection.clearSelection();
+                if (!moves.getItems().isEmpty()) {
+                    moves.scrollTo(0);
+                }
+                return;
+            }
+            int index = model.reviewProperty().get() < 0 ? moves.getItems().size() - 1 : model.notationIndex(ply);
+            var row = moves.getItems().get(index);
+            var column = ply == row.whitePly() ? white : black;
+            if (!selection.isSelected(index, column)) {
+                selection.clearAndSelect(index, column);
+                moves.scrollTo(index);
+            }
+        } finally {
+            selecting = false;
+        }
     }
 
     /**
@@ -108,7 +190,7 @@ final class NotationPane extends VBox {
         next.setOnAction(event -> playback.seek(model.displayedPly() + 1));
         var live = new Button("Zur Partie");
         live.setId("review-live");
-        live.setOnAction(event -> playback.seek(model.notation().size()));
+        live.setOnAction(event -> playback.seek(model.plyCount()));
         next.disableProperty().bind(model.reviewProperty().lessThan(0));
         live.disableProperty().bind(next.disableProperty());
         var first = new Button("Anfang");
@@ -222,7 +304,7 @@ final class NotationPane extends VBox {
         var choice = new ChoiceDialog<>(selectedSide, List.of("Weiß", "Schwarz"));
         choice.initOwner(getScene().getWindow());
         choice.setTitle("Computerübung ohne Uhr");
-        String origin = playable == 0 ? "Ausgangsstellung" : "Nach " + model.notation().get(playable - 1);
+        String origin = playable == 0 ? "Ausgangsstellung" : "Nach " + model.moveLabel(playable);
         choice.setHeaderText((playable == selected ? "" : "Vorherige spielbare Stellung\n") + origin);
         choice.setContentText("Deine Farbe");
         choice.showAndWait().ifPresent(color -> practice(model.practiceSetup(playable,

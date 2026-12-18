@@ -24,7 +24,8 @@ For promotion, choose a piece in the dialog or press Q, R, B or N.
 
 ## Replaying a game
 
-In **Notation**, click a move or use **←** and **→** to review positions.
+In **Notation**, each row pairs White’s move (**Weiß**) with Black’s reply
+(**Schwarz**). Click either move or use **←** and **→** to review positions.
 The clock keeps running and the computer can still answer. **Zur Partie**
 returns to the live board.
 
