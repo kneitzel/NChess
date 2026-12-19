@@ -187,7 +187,8 @@ under [CC BY 4.0](licenses/CC-BY-4.0.txt).
 
 ## About NChess
 
-Open **Hilfe → Über NChess**. The four tabs show the version and project links,
+Open **Hilfe → Über NChess** in the macOS menu bar or at the top of the
+main window on Windows and Linux. The four tabs show the version and project links,
 German acknowledgements, original license texts, and system information. The
 window is non-modal. A running clock continues while it is open. Project links
 open the system browser only when clicked. The license links work offline.

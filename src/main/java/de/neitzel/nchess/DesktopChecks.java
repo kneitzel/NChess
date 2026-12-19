@@ -21,6 +21,7 @@ import de.neitzel.chess.study.VariationTree;
 import de.neitzel.chessfx.ChessBoard;
 import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -94,8 +95,14 @@ final class DesktopChecks {
      * @throws IOException if a packaged notice or catalogue is missing
      */
     private static void verifyAbout(MainView view) throws IOException {
-        var help = (javafx.scene.control.MenuButton) view.lookup("#help-menu");
-        require(help != null && help.getItems().getFirst().getText().equals("Über NChess"), "Missing help menu");
+        var bar = (MenuBar) view.lookup("#main-menu");
+        require(bar != null && bar.isVisible(), "Missing application menu");
+        boolean mac = System.getProperty("os.name").startsWith("Mac");
+        require(mac ? bar.isUseSystemMenuBar() : bar.getHeight() > 0 && !bar.isUseSystemMenuBar(),
+                "Wrong application menu placement");
+        require(bar.getMenus().getFirst().getText().equals("Datei"), "Missing file menu");
+        var help = bar.getMenus().getLast();
+        require(help.getText().equals("Hilfe") && help.getItems().getFirst().getText().equals("Über NChess"), "Missing help menu");
         help.getItems().getFirst().fire();
         var window = javafx.stage.Window.getWindows().stream().filter(AboutWindow.class::isInstance)
                 .map(AboutWindow.class::cast).findFirst().orElseThrow();

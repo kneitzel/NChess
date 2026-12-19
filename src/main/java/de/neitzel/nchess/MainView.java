@@ -23,6 +23,8 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ChoiceDialog;
 import javafx.scene.control.Label;
+import javafx.scene.control.Menu;
+import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.ScrollPane;
@@ -135,7 +137,7 @@ final class MainView extends BorderPane {
         var workspace = new SplitPane(boardFrame, tabs);
         workspace.setDividerPositions(0.65);
         SplitPane.setResizableWithParent(tabs, false);
-        setTop(toolbar(model, browse));
+        setTop(new VBox(menuBar(model, browse), toolbar(model)));
         setCenter(workspace);
         setBottom(new VBox(clockBar(model), computerStatusBar(model)));
         refresh.run();
@@ -209,10 +211,9 @@ final class MainView extends BorderPane {
      * Creates the main board actions and the active side indicator.
      *
      * @param model source of state and actions
-     * @param browse external navigation
      * @return toolbar for the workspace
      */
-    private HBox toolbar(GameViewModel model, Consumer<String> browse) {
+    private HBox toolbar(GameViewModel model) {
         var active = new Label();
         active.getStyleClass().add("active-side");
         active.textProperty().bind(model.statusProperty());
@@ -239,6 +240,22 @@ final class MainView extends BorderPane {
 
         var settings = new Button("Einstellungen");
         settings.setOnAction(event -> settings(model));
+        var toolbar = new HBox(8, fresh, active, space, drawMenu(model), resign, flip, settings);
+        toolbar.getStyleClass().add("workspace-toolbar");
+        toolbar.addEventFilter(javafx.event.ActionEvent.ACTION, event -> notation.pausePlayback());
+        toolbar.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, event -> notation.pausePlayback());
+        toolbar.setAlignment(Pos.CENTER_LEFT);
+        return toolbar;
+    }
+
+    /**
+     * Provides document and help commands in the system menu on macOS and the window elsewhere.
+     *
+     * @param model workspace state and UI commands
+     * @param browse external navigation for project links
+     * @return main menu bar
+     */
+    private MenuBar menuBar(GameViewModel model, Consumer<String> browse) {
         var info = new MenuItem("Über NChess");
         info.setOnAction(event -> {
             if (about != null) {
@@ -257,14 +274,14 @@ final class MainView extends BorderPane {
                 error.show();
             }
         });
-        var help = new MenuButton("Hilfe", null, info);
-        help.setId("help-menu");
-        var toolbar = new HBox(8, fresh, checkpointMenu(model), active, space, drawMenu(model), resign, flip, settings, help);
-        toolbar.getStyleClass().add("workspace-toolbar");
-        toolbar.addEventFilter(javafx.event.ActionEvent.ACTION, event -> notation.pausePlayback());
-        toolbar.addEventFilter(javafx.scene.input.MouseEvent.MOUSE_PRESSED, event -> notation.pausePlayback());
-        toolbar.setAlignment(Pos.CENTER_LEFT);
-        return toolbar;
+        var file = checkpointMenu(model);
+        var help = new Menu("Hilfe", null, info);
+        file.setOnShowing(event -> notation.pausePlayback());
+        help.setOnShowing(event -> notation.pausePlayback());
+        var bar = new MenuBar(file, help);
+        bar.setId("main-menu");
+        bar.setUseSystemMenuBar(System.getProperty("os.name").startsWith("Mac"));
+        return bar;
     }
 
     /**
@@ -317,7 +334,7 @@ final class MainView extends BorderPane {
      * @param model owner of the saved game and clock state
      * @return save and reopen actions
      */
-    private MenuButton checkpointMenu(GameViewModel model) {
+    private Menu checkpointMenu(GameViewModel model) {
         var save = new MenuItem("Spielstand speichern");
         save.setOnAction(event -> checkpoint(model, true));
         var open = new MenuItem("Spielstand öffnen");
@@ -334,7 +351,7 @@ final class MainView extends BorderPane {
             Clipboard.getSystemClipboard().setContent(content);
         });
         var pasteFen = action("FEN einfügen", () -> pastePosition(model));
-        return new MenuButton("Datei", null, lesson, new SeparatorMenuItem(), save, open, new SeparatorMenuItem(), pgnOpen, pgnPaste, pgnSave,
+        return new Menu("Datei", null, lesson, new SeparatorMenuItem(), save, open, new SeparatorMenuItem(), pgnOpen, pgnPaste, pgnSave,
                 pgnCopy, new SeparatorMenuItem(), editFen, copyFen, pasteFen);
     }
 
