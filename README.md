@@ -13,7 +13,19 @@ restores the latest automatic recovery file. The default data directory is
 
 See [source review and publication requirements](RIGHTS.md) before sharing changes.
 
+**Development handbook · 1.0.1-SNAPSHOT**
+
+[Formats and recovery](docs/README.md#choose-the-right-format) ·
+[Rules, implementation and tests](docs/README.md#functional-specification) ·
+[Browse by capability](docs/README.md#by-capability) ·
+[Browse by handbook](docs/README.md#by-handbook) ·
+[Player guide](docs/README.md#player-guide)
+
+For version 1.0.0, use the [release guide](https://github.com/kneitzel/NChess/blob/v1.0.0/README.md).
+
 ## Moving a piece
+<!-- doc: id=board.move kind=task audience=player -->
+<!-- relates: BOARD-01 BOARD-02 -->
 
 In a game or an editable study, drag a piece to a marked square or click
 the source and destination in turn. Press Escape to cancel a drag. Dropping
@@ -22,21 +34,23 @@ With keyboard focus on the board, use the arrow keys to navigate, then
 Enter or Space to select the piece and again to choose a destination.
 For promotion, choose a piece in the dialog or press Q, R, B or N.
 
+To look back without taking a move back, [inspect a position in Notation](docs/replay/guide.md#inspect-a-position).
+
 ## Replaying a game
 
-In **Notation**, each row pairs White’s move (**Weiß**) with Black’s reply
-(**Schwarz**). Click either move or use **←** and **→** to review positions.
-The clock keeps running and the computer can still answer. **Zur Partie**
-returns to the live board.
+**A running clock continues during replay.** In **Notation**, you can
+[inspect a position](docs/replay/guide.md#inspect-a-position),
+[play and pause](docs/replay/guide.md#play-and-pause),
+[jump to a move](docs/replay/guide.md#jump-to-a-move) or
+[resume after opening a menu](docs/replay/guide.md#resume-after-opening-a-menu).
 
-**Abspielen** starts at the initial position from the live board, or
-continues from the position you are reviewing. Choose 0.5, 1, 2 or 4
-seconds per half-move. **Pause** stops playback. **Uhr pausieren** stops
-the game clock. Use **Anfang** to return to the start. In **Zug …** type
-`12.` for White's twelfth move or `12...` for Black's, then press Enter.
-An unqualified number selects the first recorded move at that number.
+See [replay rules and examples](docs/replay/README.md),
+[the playback timer](docs/replay/implementation.md#cursor-and-timer) and
+[checks by rule](docs/replay/operations.md#verification-by-rule).
 
 ## Drawing on the board
+<!-- doc: id=board.draw kind=task audience=player -->
+<!-- relates: REPLAY-04 BOARD-03 -->
 
 Right-click a square to toggle a ring. Drag with the right mouse button
 to toggle a dashed arrow. With keyboard focus on the board, navigate with
@@ -51,11 +65,15 @@ dragging or select German piece initials under **Figurenkürzel**. With
 reduced motion the piece remains at its source until you drop it. The
 move list can show `Sf3` while the exported PGN still contains `Nf3`.
 
-See [playback](src/main/java/de/neitzel/nchess/GamePlayback.java),
-[navigation tests](src/test/java/de/neitzel/nchess/NavigationTest.java)
+### Board verification
+<!-- doc: id=board.checks kind=evidence audience=developer,reviewer -->
+
+See [navigation tests](src/test/java/de/neitzel/nchess/NavigationTest.java)
 and [packaged UI checks](src/main/java/de/neitzel/nchess/DesktopChecks.java).
 
 ## Reviewing and practising a game
+<!-- doc: id=game.practice kind=task audience=player -->
+<!-- relates: UNDO-01 UNDO-02 -->
 
 During a local computer game, **Zug zurücknehmen** returns to the start
 of your last turn. It removes your move and the computer's reply if
@@ -65,7 +83,8 @@ Both actions pause timed games until **Fortsetzen**. A pending reply
 starts a fresh search once play resumes. Playing any legal move yourself
 clears the remaining redo steps.
 
-**Hier üben** also works after the game ends and when two people share
+To practise from a specific turn, [jump to the move](docs/replay/guide.md#jump-to-a-move)
+before choosing **Hier üben**. This also works after the game ends and when two people share
 the board. Either option preserves the game and pauses a running clock.
 
 - **In der Analyse üben** copies the played line and selects the position
@@ -81,11 +100,16 @@ Opening a format 1 game leaves the file untouched. For a timed game the
 loaded balances are the earliest known values. Untimed games can use the
 whole recorded line. Older versions of NChess cannot open format 2 saves.
 
+### Practice implementation and tests
+<!-- doc: id=game.practice-code kind=implementation audience=developer,reviewer -->
+
 See the [session](src/main/java/de/neitzel/nchess/LocalGameSession.java),
 [turn history](src/main/java/de/neitzel/nchess/TurnHistory.java) and
 [timed examples](src/test/java/de/neitzel/nchess/TakebackTest.java).
 
 ## Exploring openings offline
+<!-- doc: id=openings.explore kind=task audience=player -->
+<!-- relates: BOOK-01 BOOK-02 -->
 
 Open **Lehre** in a study or play moves there. **Aktuelle Stellung** shows
 all matching names at this position. **Zuletzt erkannt** counts half-moves
@@ -124,6 +148,7 @@ No percentages are inferred from incomplete totals. Select a move and
 choose **Buchzug als Variante** to try it in the study.
 
 ### Reproducing the dictionary
+<!-- doc: id=openings.rebuild kind=implementation audience=developer -->
 
 Use the five unchanged original TSV files from the
 [reviewed revision](https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074).
@@ -142,6 +167,8 @@ See the [source selection](src/main/java/de/neitzel/nchess/LocalBook.java),
 [CC0 provenance](THIRD-PARTY-NOTICES.md#distributed-components).
 
 ## Italian Game lesson
+<!-- doc: id=training.italian kind=task audience=player -->
+<!-- relates: ITAL-01 ITAL-02 -->
 
 Open **Lehre → Italienisch üben …**. Choose Weiß or Schwarz and play a move.
 Use **Hinweis** twice for progressively more concrete prompts. Each response
@@ -159,6 +186,8 @@ Keep attribution, the source, license and change history when sharing.
 The study illustrates one possible trap. Earlier moves allow alternatives.
 
 ## Tactical practice
+<!-- doc: id=training.tactics kind=task audience=player -->
+<!-- relates: TACT-01 TACT-02 -->
 
 In **Lehre → Taktik üben …** filter by motif, difficulty or a previous
 miss or hint. **Aufgabe aussetzen** removes an exercise from practice.
@@ -169,6 +198,8 @@ See the [original exercises](src/main/resources/de/neitzel/nchess/tactics/lesson
 and their [CC BY 4.0 license](licenses/CC-BY-4.0.txt).
 
 ## Endgame practice
+<!-- doc: id=training.endgames kind=task audience=player -->
+<!-- relates: END-01 END-02 -->
 
 Use **Lehre → Endspiele üben …** for opposition, pawn races, rook and
 queen mates, Lucena and Philidor. Each decision is available from both
@@ -187,22 +218,15 @@ under [CC BY 4.0](licenses/CC-BY-4.0.txt).
 
 ## About NChess
 
-Open **Hilfe → Über NChess** in the macOS menu bar or at the top of the
-main window on Windows and Linux. The four tabs show the version and project links,
-German acknowledgements, original license texts, and system information. The
-window is non-modal. A running clock continues while it is open. Project links
-open the system browser only when clicked. The license links work offline.
-Select individual Java module notices in **Lizenzen**. In the complete desktop
-downloads the corresponding source archives are separate from the launcher.
-
-**Systeminformationen kopieren** copies the displayed technical summary.
-The engine selection is identified as internal or external. An external
-executable name or engine response shown separately stays out of the copy,
-as do paths, engine options, player data and games.
+[Find About on your platform](docs/about/guide.md#open-and-close-the-window) ·
+[Read a license offline](docs/about/guide.md#read-a-license-offline) ·
+[Share system information](docs/about/guide.md#share-system-information) ·
+[Troubleshoot the installation](docs/about/operations.md#troubleshooting)
 
 The [bilingual catalogue](src/main/resources/de/neitzel/nchess/credits.tsv)
-also generates the English acknowledgement tables. See the
-[maintenance and review instructions](RIGHTS.md#maintaining-credits).
+also supplies the English tables. See the [functional specification](docs/about/README.md),
+[implementation reference](docs/about/implementation.md) and
+[catalogue maintenance instructions](RIGHTS.md#maintaining-credits).
 
 ## Acknowledgements and licenses
 
@@ -226,6 +250,7 @@ own licenses for optional engines, databases and services and are
 responsible for their accounts, fees and permitted use. NChess works offline.
 
 ### Sources accompanying desktop packages
+<!-- doc: id=packages.sources kind=reference audience=operator,developer -->
 
 Keep the two source archives with the matching desktop image. Open
 `sources/jdk/openjdk-sources.zip` and `sources/openjfx/openjfx-sources.zip`
@@ -253,7 +278,7 @@ Check the Maven JVM with `./mvnw --version` before building.
 NChess resolves NeitzelLib 1.0.12 from the configured Maven registry.
 Run `./mvnw clean verify javadoc:test-javadoc` from the NChess checkout.
 To build both projects from source, use the matching release tags and an
-isolated development repository. Start in the directory containing both checkouts.
+isolated development repository. Check that the library checkout is v1.0.12 before installing. Start in the directory containing both checkouts.
 
 ```sh
 chess_repo="$PWD/.maven-chess"
@@ -357,6 +382,8 @@ JavaFX can still load Microsoft libraries. Leave the vendor archives intact.
 This alternative local launch does not create a reviewed desktop package.
 
 ### Review your own completed game
+<!-- doc: id=game.review kind=task audience=player -->
+<!-- relates: REVIEW-01 REVIEW-02 -->
 
 Open **Lehre → Partie auswerten**. Choose the finished local game or a
 finished main line in the study, then your color. Imported results are
@@ -372,9 +399,12 @@ Closing the dialog cancels unfinished work. **Eigene Aufgaben öffnen**
 revisits saved choices. Private positions, markers and findings stay in
 `personal.tasks`, practice in `personal.progress`. Neither file belongs
 in a course or a distribution. The original comments and variations remain
-in the source game.
+in the source game. See [review dates and privacy](#review-dates-and-privacy)
+for scheduling and local backups.
 
 ### Review dates and privacy
+<!-- doc: id=profile.privacy kind=task audience=player -->
+<!-- relates: PROFILE-01 PROFILE-02 -->
 
 Open **Lehre → Wiederholen und Profil**. New and overdue cards appear
 once per decision. Uncheck the filter to inspect later dates or resume
@@ -395,6 +425,8 @@ and deletes only the active learning files. It leaves independent backups
 and games in place. No analytics, account or synchronization is involved.
 
 ### Optional Lichess download
+<!-- doc: id=archive.download kind=task audience=player -->
+<!-- relates: ARCH-01 ARCH-02 -->
 
 Use **Analyse → Bearbeiten → Eigene Lichess-Partien** for one UTC day or
 hour of your own completed standard games. Check the [service terms](https://lichess.org/terms-of-service)
@@ -420,6 +452,8 @@ under `archive` in the application data directory. Manage any independent
 recovery files, private practice records and backups separately.
 
 ### Search by position
+<!-- doc: id=archive.search kind=task audience=player -->
+<!-- relates: FIND-01 FIND-02 -->
 
 Use **Analyse → Bearbeiten → Stellung und Struktur suchen**. Compare the
 analysis board with the root and successive main-line positions of local
@@ -439,6 +473,8 @@ longer need the index. Delete unwanted original documents separately and
 also check any recovery files, exercise copies and personal backups.
 
 ### Exchange lessons offline
+<!-- doc: id=training.exchange kind=task audience=player -->
+<!-- relates: LESSON-01 LESSON-02 -->
 
 Choose a variation in **Analyse**, move the cursor to its end, then open
 **Lehre → Lernpaket erstellen oder öffnen**. For a new original lesson
