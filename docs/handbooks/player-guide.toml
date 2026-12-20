@@ -1,0 +1,15 @@
+# The index owns task order. Each linked heading must be a task for this audience.
+audience = "player"
+contents = "docs/README.md#player-guide"
+
+# Include these additional sections once, in this order.
+appendix = [
+    "replay.examples",
+    "replay.troubleshooting",
+    "about.troubleshooting",
+]
+
+# Keep links to these published sections without importing their text.
+link_only = ["packages.sources"]
+
+# Other sections stay out. An unexpected link to one needs review.

@@ -3,6 +3,7 @@ package de.neitzel.nchess;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,6 +20,9 @@ import de.neitzel.chess.study.GameDocuments;
 import de.neitzel.chess.study.Pgn;
 import de.neitzel.chess.study.VariationTree;
 import de.neitzel.chessfx.ChessBoard;
+import javafx.animation.PauseTransition;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
 import javafx.scene.control.Button;
 import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.MenuBar;
@@ -69,6 +73,7 @@ final class DesktopChecks {
 
         verifyPlayback(view, model, board);
         var clocks = new GameClock.Settings(Duration.ofMinutes(5), Duration.ZERO);
+        verifyReplayStops(view, model, board, clocks);
         model.start(new GameSetup(Position.initial(), Optional.empty(), GameSetup.Level.BEGINNER, clocks));
         TabPane tabs = (TabPane) view.lookup(".tab-pane");
         tabs.getSelectionModel().select(1);
@@ -266,9 +271,7 @@ final class DesktopChecks {
         ((ChoiceBox<?>) view.lookup("#review-speed")).getSelectionModel().select(2);
         play.fire();
         require(model.displayedPly() == 0 && play.getText().equals("Abspielen"), "Review did not pause");
-        var jump = (TextField) view.lookup("#review-jump");
-        jump.setText("1...");
-        jump.fireEvent(new javafx.event.ActionEvent());
+        submitJump(view, "1...");
         require(model.displayedPly() == 2, "Jump to Black failed");
         model.flipBoard();
         board.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.M, false, false, false, false));
@@ -279,6 +282,174 @@ final class DesktopChecks {
         ((Button) view.lookup("#review-live")).fire();
         require(play.getText().equals("Abspielen") && !model.inProgressProperty().get()
                 && Pgn.format(model.copyGame().tree()).equals(exported), "Review changed the game or PGN");
+    }
+
+    /**
+     * Starts a fresh four-ply game and waits for replay to reach the first move.
+     *
+     * @param view desktop with the notation controls
+     * @param model owner of the timed game
+     * @param board displayed position
+     * @param clocks time control for both local players
+     * @return positions indexed by half-move, including the initial board
+     */
+    private static List<Position> startTimedReplay(MainView view, GameViewModel model, ChessBoard board,
+                                                    GameClock.Settings clocks) {
+        model.start(new GameSetup(Position.initial(), Optional.empty(), GameSetup.Level.BEGINNER, clocks));
+        var positions = new ArrayList<Position>();
+        positions.add(Position.initial());
+        for (String token : List.of("e2e4", "e7e5", "g1f3", "b8c6")) {
+            model.play(UciMove.parse(token));
+            positions.add(board.getPosition());
+        }
+        var afterWhite = positions.get(1);
+        var play = (Button) view.lookup("#review-play");
+        var speed = (ChoiceBox<?>) view.lookup("#review-speed");
+        speed.getSelectionModel().select(speed.getItems().indexOf("0,5 s"));
+        require("0,5 s".equals(speed.getValue()), "Half-second replay interval unavailable");
+        play.fire();
+        require(model.displayedPly() == 0 && model.clockProperty().get().running(),
+                "Timed replay did not start at the initial position");
+        require(plyChangedWithin(model, 5) && model.displayedPly() == 1
+                && board.getPosition().equals(afterWhite) && play.getText().equals("Pause"),
+                "Active replay did not reach 1. e4");
+        return positions;
+    }
+
+    /**
+     * Checks replay stops and the independence of the live game clock.
+     *
+     * @param view desktop with the notation and clock controls
+     * @param model owner of the timed game
+     * @param board displayed position
+     * @param clocks time control for both local players
+     */
+    private static void verifyReplayStops(MainView view, GameViewModel model, ChessBoard board,
+                                          GameClock.Settings clocks) {
+        var positions = startTimedReplay(view, model, board, clocks);
+        var afterWhite = positions.get(1);
+        var play = (Button) view.lookup("#review-play");
+        play.fire();
+        var running = model.clockProperty().get();
+        require(model.displayedPly() == 1 && board.getPosition().equals(afterWhite)
+                && play.getText().equals("Abspielen"), "Pause did not hold 1. e4 immediately");
+        require(!plyChangedWithin(model, 1) && model.displayedPly() == 1
+                && board.getPosition().equals(afterWhite) && play.getText().equals("Abspielen"),
+                "Paused replay changed after the next move was due");
+        var later = model.clockProperty().get();
+        require(running.running() && later.running() && later.white().compareTo(running.white()) < 0
+                && later.black().equals(running.black()), "Replay pause interrupted the live clock");
+
+        var navigation = new ReplayNavigation(model, board, play, positions);
+        navigation.check("Next", 2, () -> ((Button) view.lookup("#review-next")).fire());
+        navigation.check("Previous", 0, () -> ((Button) view.lookup("#review-back")).fire());
+        navigation.check("Select 2. Nf3", 3, () -> selectSecondWhiteMove((TableView<?>) view.lookup("#notation-moves")));
+        navigation.check("Jump to 1... e5", 2, () -> submitJump(view, "1..."));
+
+        var fresh = startTimedReplay(view, model, board, clocks);
+        var clockPause = (Button) view.lookup(".chess-clocks").lookup(".button");
+        require(model.clockProperty().get().running(), "Game clock stopped before clock pause");
+        clockPause.fire();
+        var paused = model.clockProperty().get();
+        require(!paused.running() && model.displayedPly() == 1 && board.getPosition().equals(fresh.get(1))
+                && play.getText().equals("Pause"), "Clock pause interrupted active replay");
+        require(plyChangedWithin(model, 5) && model.displayedPly() == 2 && board.getPosition().equals(fresh.get(2))
+                && play.getText().equals("Pause"), "Replay did not advance to 1... e5 with the clock paused");
+        var advanced = model.clockProperty().get();
+        require(!advanced.running() && advanced.white().equals(paused.white()) && advanced.black().equals(paused.black()),
+                "Paused clock changed while replay advanced");
+        play.fire();
+    }
+
+    /**
+     * Submits the move number through the same action as the Enter key.
+     *
+     * @param view current desktop
+     * @param text move number and side
+     */
+    private static void submitJump(MainView view, String text) {
+        var jump = (TextField) view.lookup("#review-jump");
+        jump.setText(text);
+        jump.fireEvent(new javafx.event.ActionEvent());
+    }
+
+    /**
+     * Selects an occupied cell directly so the mouse press handler cannot hide a missing stop.
+     *
+     * @param table notation of the four-ply game
+     * @param <T> row type of the notation table
+     */
+    private static <T> void selectSecondWhiteMove(TableView<T> table) {
+        table.getSelectionModel().clearAndSelect(1, table.getColumns().get(1));
+    }
+
+    /**
+     * Observes the same timed game through the replay controls and board.
+     *
+     * @param model owner of the displayed cursor
+     * @param board actual board in the desktop
+     * @param play playback toggle
+     * @param positions board positions recorded during live play, indexed by ply
+     */
+    private record ReplayNavigation(GameViewModel model, ChessBoard board, Button play, List<Position> positions) {
+        /**
+         * Starts active replay at ply one and checks the stop at the transition and after the deadline.
+         *
+         * @param name control under test
+         * @param target expected ply in the played line
+         * @param navigate user action on the control
+         */
+        void check(String name, int target, Runnable navigate) {
+            model.browse(1);
+            play.fire();
+            require(model.displayedPly() == 1 && board.getPosition().equals(positions.get(1))
+                    && play.getText().equals("Pause"), name + " requires active replay at 1. e4");
+            var labels = new ArrayList<String>();
+            var listener = model.reviewProperty().subscribe((old, current) -> labels.add(play.getText()));
+            try {
+                navigate.run();
+            } finally {
+                listener.unsubscribe();
+            }
+            require(labels.equals(List.of("Abspielen")), name + " must stop replay before moving the cursor");
+            require(atTarget(target), name + " did not select the expected position");
+            require(!plyChangedWithin(model, 1) && atTarget(target), name + " failed to hold the position");
+        }
+
+        /**
+         * Checks the settled presentation independently of the transition listener.
+         *
+         * @param target expected ply
+         * @return whether the paused control, cursor and board agree
+         */
+        private boolean atTarget(int target) {
+            return model.displayedPly() == target && board.getPosition().equals(positions.get(target))
+                    && play.getText().equals("Abspielen");
+        }
+    }
+
+    /**
+     * Processes FX events until the first cursor change or a deadline, whichever comes first.
+     *
+     * @param model game whose review cursor is observed
+     * @param seconds maximum observation time
+     * @return true if the cursor moved before the deadline
+     */
+    private static boolean plyChangedWithin(GameViewModel model, int seconds) {
+        var deadline = new PauseTransition(javafx.util.Duration.seconds(seconds));
+        deadline.setOnFinished(event -> Platform.exitNestedEventLoop(deadline, false));
+        ChangeListener<Number> moved = (observable, previous, current) -> {
+            deadline.stop();
+            Platform.exitNestedEventLoop(deadline, true);
+        };
+        model.reviewProperty().addListener(moved);
+        try {
+            deadline.play();
+            return (boolean) Platform.enterNestedEventLoop(deadline);
+        } finally {
+            deadline.stop();
+            model.reviewProperty().removeListener(moved);
+        }
     }
 
     /**

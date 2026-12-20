@@ -1,0 +1,15 @@
+# Paths use the NChess checkout as their base. Review settings are inherited.
+[documentation]
+handbooks = "docs/handbooks/editions.toml"
+index = "docs/README.md"
+player_edition = "docs/handbooks/player-guide.toml"
+player_assets = [
+    "licenses/CC-BY-4.0.txt",
+    "src/main/resources/de/neitzel/nchess/endings/lesson.properties",
+    "src/main/resources/de/neitzel/nchess/italian/lesson.pgn",
+    "src/main/resources/de/neitzel/nchess/italian/lesson.properties",
+    "src/main/resources/de/neitzel/nchess/tactics/lesson.properties",
+]
+
+[build]
+editions = ["internal", "player", "operator", "developer", "specification", "coverage"]
