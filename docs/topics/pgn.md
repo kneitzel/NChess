@@ -36,6 +36,6 @@ Reopen an exported copy before sharing. Check tags, comments, nested variations 
 | Rule | Code | Evidence and limits |
 | --- | --- | --- |
 | PGN-01 | [ArchiveActions.java](../../src/main/java/de/neitzel/nchess/ArchiveActions.java#L162) | [InterchangeTest.java](../../src/test/java/de/neitzel/nchess/InterchangeTest.java#L28) · The test compares parsed moves, annotations and formatted output. |
-| PGN-02 | [ArchiveActions.java](../../src/main/java/de/neitzel/nchess/ArchiveActions.java#L141) | Delay the read, edit a node, then finish the import and inspect the warning and selection. |
+| PGN-02 | [ArchiveActions.java](../../src/main/java/de/neitzel/nchess/ArchiveActions.java#L141) | Delay the read, edit a node, then finish the import and inspect the warning and selection. [lateImport](../../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · A latch held the import during a node annotation. The warning appeared without selection or replacement, and the edited tree and cursor survived. The clean control opened once. |
 
 [Product handbook](../README.md)

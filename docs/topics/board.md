@@ -38,6 +38,6 @@ Compare board input with the move list. If the board refuses input, check for a 
 | --- | --- | --- |
 | BOARD-01 | [GameViewModel.java](../../src/main/java/de/neitzel/nchess/GameViewModel.java#L163) | [GameViewModelTest.java](../../src/test/java/de/neitzel/nchess/GameViewModelTest.java#L28) · The model test checks both orientation and identity. |
 | BOARD-02 | [MainView.java](../../src/main/java/de/neitzel/nchess/MainView.java#L191) | [DesktopChecks.java](../../src/main/java/de/neitzel/nchess/DesktopChecks.java#L60) · The packaged desktop check drags f2 to f3 and reads the marking. |
-| BOARD-03 | [MainView.java](../../src/main/java/de/neitzel/nchess/MainView.java#L191) | Exercise both layers together and inspect the rendered board after Delete. |
+| BOARD-03 | [MainView.java](../../src/main/java/de/neitzel/nchess/MainView.java#L191) | Exercise both layers together and inspect the rendered board after Delete. [layers](../../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · Delete removed the ring and personal arrow. The rendered engine shaft and tip retained their endpoints and label, board and study node. |
 
 [Product handbook](../README.md)

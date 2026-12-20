@@ -36,6 +36,6 @@ Round-trip a known position with Black to move. Compare all six FEN fields and t
 | Rule | Code | Evidence and limits |
 | --- | --- | --- |
 | FEN-01 | [PositionSetupDialog.java](../../src/main/java/de/neitzel/nchess/PositionSetupDialog.java) | [InterchangeTest.java](../../src/test/java/de/neitzel/nchess/InterchangeTest.java#L52) · The test checks a valid draft, invalid draft and unchanged model. |
-| FEN-02 | [MainView.java](../../src/main/java/de/neitzel/nchess/MainView.java#L377) | Copy from both tabs with different positions and compare the clipboard text. |
+| FEN-02 | [MainView.java](../../src/main/java/de/neitzel/nchess/MainView.java#L377) | Copy from both tabs with different positions and compare the clipboard text. [fen](../../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · Three sentinel replacements matched all six FEN fields in study, live and study order. Board, node and score did not change. |
 
 [Product handbook](../README.md)

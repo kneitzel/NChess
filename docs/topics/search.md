@@ -35,7 +35,7 @@ Use a small disposable collection to compare direct and indexed results. Remove 
 
 | Rule | Code | Evidence and limits |
 | --- | --- | --- |
-| FIND-01 | [SearchDialog.java](../../src/main/java/de/neitzel/nchess/SearchDialog.java#L161) | Open one reference twice and compare the document IDs and original bytes. |
-| FIND-02 | [SearchDialog.java](../../src/main/java/de/neitzel/nchess/SearchDialog.java#L168) | Change a disposable matched document before opening the hit and verify that no stale tree replaces the study. |
+| FIND-01 | [SearchDialog.java](../../src/main/java/de/neitzel/nchess/SearchDialog.java#L161) | Open one reference twice and compare the document IDs and original bytes. [identities](../../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · Two opens in each external category returned distinct IDs at the matched node. Local edits did not leak and source bytes and ID stayed unchanged. Only the native directory chooser was substituted. |
+| FIND-02 | [SearchDialog.java](../../src/main/java/de/neitzel/nchess/SearchDialog.java#L168) | Change a disposable matched document before opening the hit and verify that no stale tree replaces the study. [staleHit](../../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · Replacing a matched document produced the exact stale-hit warning and preserved the pending study. A fresh query returned zero hits, then restoring the original permitted a successful open. |
 
 [Product handbook](../README.md)

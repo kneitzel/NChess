@@ -34,6 +34,6 @@ Follow the [platform-specific build and smoke instructions](../../README.md#buil
 | Rule | Code | Evidence and limits |
 | --- | --- | --- |
 | APP-01 | [NChess.java](../../src/main/java/de/neitzel/nchess/NChess.java) | [DesktopChecks.java](../../src/main/java/de/neitzel/nchess/DesktopChecks.java#L54) · The local image passed the macOS relocation and smoke check. |
-| APP-02 | [pom.xml](../../pom.xml) | [DesktopChecks.java](../../src/main/java/de/neitzel/nchess/DesktopChecks.java#L54) · Run the Linux and Windows image checks for the same candidate. Only macOS was exercised in this pass. |
+| APP-02 | [pom.xml](../../pom.xml) | [DesktopChecks.java](../../src/main/java/de/neitzel/nchess/DesktopChecks.java#L54) · [Windows image run](https://github.com/kneitzel/nchess-windows-ci/actions/runs/50617385800) · [packaged launch](../../src/main/java/de/neitzel/nchess/DesktopChecks.java) (f98074d, Linux and macOS ARM64, Windows Server 2025 x64, bundled Java 25.0.5.1) · The matching launchers passed offline game, board, study and resource checks on all three platforms. |
 
 [Product handbook](../README.md)
