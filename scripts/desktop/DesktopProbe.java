@@ -141,6 +141,7 @@ final class DesktopProbe {
     }
 
     /** Uses screen input on the Linux window and its popup. */
+    // verifies: ABOUT-01/M
     private void menu() {
         var bar = (MenuBar) view.lookup("#main-menu");
         check(stage.isFocused() && !bar.isUseSystemMenuBar(), "Expected focused window menu");
@@ -198,6 +199,7 @@ final class DesktopProbe {
      * Compares captions to independently reviewed destinations.
      * @throws Exception if opening fails
      */
+    // verifies: ABOUT-02/L
     private void overview() throws Exception {
         var tabs = about();
         var content = tabs.getTabs().getFirst().getContent();
@@ -253,6 +255,7 @@ final class DesktopProbe {
      * Checks local operations through deferred work and closure.
      * @throws Exception if a control or the catalogue fails
      */
+    // verifies: ABOUT-03/L
     private void offline() throws Exception {
         controls();
         var tabs = about();
@@ -268,6 +271,7 @@ final class DesktopProbe {
      * Checks dispatch counts before and after each explicit activation.
      * @throws Exception if the catalogue cannot be opened
      */
+    // verifies: ABOUT-03/E
     private void dispatch() throws Exception {
         var tabs = about();
         check(requests.isEmpty(), "Eager dispatch");
@@ -355,6 +359,7 @@ final class DesktopProbe {
      * Checks each contribution and two independent negative controls.
      * @throws Exception on unreadable input
      */
+    // verifies: ABOUT-04/G
     private void german() throws Exception {
         var rows = rows();
         var tabs = about();
@@ -375,6 +380,7 @@ final class DesktopProbe {
      * Checks OpenJFX navigation from a different selected original.
      * @throws Exception on missing document
      */
+    // verifies: ABOUT-04/F
     private void firstOriginal() throws Exception {
         var row = rows().stream().filter(r -> "openjfx".equals(r[0])).findFirst().orElseThrow();
         var keys = row[6].split(",");
@@ -434,6 +440,7 @@ final class DesktopProbe {
      * Checks both private hints against the complete shareable block.
      * @throws Exception on fixture or catalogue failure
      */
+    // verifies: ABOUT-05/P
     private void privacy() throws Exception {
         var study = view.study();
         study.open(model.copyGame());
@@ -463,6 +470,7 @@ final class DesktopProbe {
      * Compares a new clipboard payload in the disposable X server.
      * @throws Exception if the report cannot be opened
      */
+    // verifies: ABOUT-05/C
     private void clipboard() throws Exception {
         var window = report(external(Path.of("/private/CopyMarker")), null, "CopyMarker");
         var clipboard = javafx.scene.input.Clipboard.getSystemClipboard();
@@ -486,6 +494,7 @@ final class DesktopProbe {
      * Includes positive controls, clipboard verification and delayed work after closing.
      * @throws Exception if a control or the copy fails
      */
+    // verifies: ABOUT-05/N
     private void localCopy() throws Exception {
         controls();
         clipboard();
@@ -518,6 +527,7 @@ final class DesktopProbe {
      * Correlates the two presentations and checks independent missing and stale rows.
      * @throws Exception on unreadable input
      */
+    // verifies: ABOUT-06/S
     private void bilingual() throws Exception {
         var rows = rows();
         var tabs = about();
@@ -606,6 +616,7 @@ final class DesktopProbe {
     }
 
     /** Verifies the two initial boards and their intact game lines. */
+    // verifies: REPLAY-01/S
     private void startPosition() {
         for (boolean custom : List.of(true, false)) {
             var positions = custom ? line(new GameSetup(Fen.parse("4k3/8/8/8/8/8/8/4K2R b K - 0 42"),
@@ -622,6 +633,7 @@ final class DesktopProbe {
     }
 
     /** Checks every intermediate position, then verifies the live endpoint. */
+    // verifies: REPLAY-01/A
     private void arrows() {
         var positions = four();
         var moves = model.copyGame().played().orElseThrow().moves();
@@ -653,6 +665,7 @@ final class DesktopProbe {
      * Holds a synthetic UCI response until review owns the board.
      * @throws Exception on test engine setup failure
      */
+    // verifies: REPLAY-02/E
     private void reply() throws Exception {
         var dir = Files.createTempDirectory("opponent");
         var engine = dir.resolve("reply");
@@ -691,6 +704,7 @@ final class DesktopProbe {
     }
 
     /** Checks playback availability before a move, after it and on reset. */
+    // verifies: REPLAY-03/E
     private void empty() {
         var play = button("play");
         for (int i = 0; i < 2; i++) {
@@ -722,6 +736,7 @@ final class DesktopProbe {
     }
 
     /** Measures each tick independently, allowing 50 ms early and 350 ms late. */
+    // verifies: REPLAY-03/T
     private void intervals() {
         var positions = four();
         speed("0,5 s");
@@ -750,6 +765,7 @@ final class DesktopProbe {
     }
 
     /** Separates the superseded and replacement deadlines using a monotonic clock. */
+    // verifies: REPLAY-03/V
     private void reschedule() {
         var positions = four();
         speed("1 s");
@@ -813,6 +829,7 @@ final class DesktopProbe {
     }
 
     /** Adds a real personal ring while playback is advancing. */
+    // verifies: REPLAY-04/D
     private void drawing() {
         uninterrupted();
         var positions = active();
@@ -837,6 +854,7 @@ final class DesktopProbe {
     }
 
     /** Observes the hidden cursor as well as the board after returning. */
+    // verifies: REPLAY-04/T
     private void leaveNotation() {
         uninterrupted();
         var positions = active();
@@ -854,6 +872,7 @@ final class DesktopProbe {
     }
 
     /** Submits by action, without the independent focus handler. */
+    // verifies: REPLAY-05/P
     private void invalidJump() {
         for (String invalid : List.of("bad", "99...")) {
             var positions = active();
@@ -889,6 +908,7 @@ final class DesktopProbe {
     }
 
     /** Observes automatic return and rejects extra cursor changes. */
+    // verifies: REPLAY-06/A
     private void automatic() {
         var positions = four();
         speed("0,5 s");
@@ -909,6 +929,7 @@ final class DesktopProbe {
     }
 
     /** Checks manual return against the complete line and the next legal move. */
+    // verifies: REPLAY-06/M
     private void manual() {
         var positions = active();
         var score = model.copyGame().played().orElseThrow();
@@ -922,6 +943,7 @@ final class DesktopProbe {
     }
 
     /** Compares both paused clocks immediately and after each exit. */
+    // verifies: REPLAY-06/C
     private void clocks() {
         var clock = new GameClock.Settings(java.time.Duration.ofMinutes(5), java.time.Duration.ZERO);
         for (boolean manual : List.of(false, true)) {
@@ -967,6 +989,7 @@ final class DesktopProbe {
     }
 
     /** Compares the rendered ring, shafts, arrowheads and recorded engine endpoints. */
+    // verifies: BOARD-03/A
     private void layers() {
         tab(2);
         var board = board();
@@ -1010,6 +1033,7 @@ final class DesktopProbe {
     }
 
     /** Checks all six fields across two tab switches on a disposable clipboard. */
+    // verifies: FEN-02/A
     private void fen() {
         var live = four().getLast();
         var moves = model.copyGame().played().orElseThrow().moves();
@@ -1070,6 +1094,7 @@ final class DesktopProbe {
      * Holds the archive worker while making an edit, with an unedited control.
      * @throws Exception on test synchronization or import failure
      */
+    // verifies: PGN-02/A
     private void lateImport() throws Exception {
         tab(1);
         var study = view.study();
@@ -1155,6 +1180,7 @@ final class DesktopProbe {
      * Compares two independent opens with the unchanged authorized original.
      * @throws Exception on document or search errors
      */
+    // verifies: FIND-01/A
     private void identities() throws Exception {
         var positions = four();
         var original = model.copyGame(1);
@@ -1185,6 +1211,7 @@ final class DesktopProbe {
      * Replaces the selected file and requires recovery through a new valid search.
      * @throws Exception on unexpected search or filesystem failure
      */
+    // verifies: FIND-02/A
     private void staleHit() throws Exception {
         var positions = four();
         var original = model.copyGame(1);
@@ -1287,6 +1314,7 @@ final class DesktopProbe {
      * Exercises two corrupt inputs, cancellation and an intact checkpoint.
      * @throws Exception on fixture failure
      */
+    // verifies: SAVE-02/A
     private void opening() throws Exception {
         var dir = Files.createTempDirectory("open");
         var good = dir.resolve("valid.nchess-state");
@@ -1311,6 +1339,7 @@ final class DesktopProbe {
      * Forces real replacement failure by targeting a nonempty directory.
      * @throws Exception on setup or verification failure
      */
+    // verifies: SAVE-03/A
     private void saving() throws Exception {
         var dir = Files.createTempDirectory("save");
         var target = Files.createDirectory(dir.resolve("existing"));

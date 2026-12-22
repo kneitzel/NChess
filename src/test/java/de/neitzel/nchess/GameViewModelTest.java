@@ -15,6 +15,7 @@ import de.neitzel.chess.game.GameClock;
 import de.neitzel.chess.notation.Fen;
 import de.neitzel.chess.notation.UciMove;
 import de.neitzel.chessfx.BoardOrientation;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Checks snapshot ownership and view-only orientation without starting the JavaFX toolkit. */
@@ -25,6 +26,7 @@ final class GameViewModelTest {
     }
 
     /** Starts with the core's initial position and flips only the display orientation. */
+    @Tag("BOARD-01")
     @Test
     void opensAndFlipsTheInitialPosition() {
         var model = new GameViewModel();
@@ -37,6 +39,8 @@ final class GameViewModelTest {
     }
 
     /** Navigation does not alter the exported line or live clock. A practice branch is independent. */
+    @Tag("REPLAY-02")
+    @Tag("STUDY-02")
     @Test
     void reviewAndPracticePreserveTheOriginal() {
         var model = new GameViewModel();

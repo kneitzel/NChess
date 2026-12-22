@@ -20,6 +20,7 @@ import de.neitzel.chess.notation.UciMove;
 import de.neitzel.chess.opening.OpeningBook;
 import de.neitzel.chess.opening.OpeningBookFiles;
 import de.neitzel.chess.opening.TeachingOpenings;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -30,6 +31,7 @@ final class LocalBookTest {
     }
 
     /** Verifies the pinned dictionary independently of any statistical data. */
+    @Tag("BOOK-01")
     @Test
     void distinguishesAnExactNameFromAnEarlierOrMissingName() {
         var index = LocalBook.Bundled.NAMES.book().orElseThrow();
@@ -78,6 +80,7 @@ final class LocalBookTest {
      * @param data private directory
      * @throws IOException on an unexpected I/O failure
      */
+    @Tag("BOOK-02")
     @Test
     void activatesOnlyWholeVerifiedVersions(@TempDir Path data) throws IOException {
         var file = data.resolve("local.book");

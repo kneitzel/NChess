@@ -18,6 +18,7 @@ import de.neitzel.chess.study.GameArchive;
 import de.neitzel.chess.study.GameDocument;
 import de.neitzel.chess.study.NodeAnnotations;
 import de.neitzel.chess.study.Pgn;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -89,6 +90,7 @@ final class LichessImportTest {
      * @param dir isolated storage
      * @throws Exception on test failure
      */
+    @Tag("ARCH-02")
     @Test
     void delay(@TempDir Path dir) throws Exception {
         var wait = new LichessImport(dir, NOW, uri -> response(429, "95", ""));
@@ -104,6 +106,7 @@ final class LichessImportTest {
      * @param dir isolated storage
      * @throws Exception on test failure
      */
+    @Tag("ARCH-01")
     @Test
     void interruption(@TempDir Path dir) throws Exception {
         var late = new LichessImport(dir, NOW, uri -> response(200, "", PGN));

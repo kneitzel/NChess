@@ -1,5 +1,16 @@
 # Paths use the NChess checkout as their base. Review settings are inherited.
 [documentation]
+junit_sources = ["src/test/java/**/*.java"]
+check_sources = [
+    "src/main/java/de/neitzel/nchess/DesktopChecks.java",
+    "scripts/desktop/DesktopProbe.java",
+    "scripts/desktop/NoticeProbe.java",
+    "scripts/test-credit-drift.py",
+    "docs/OPERATIONS.md",
+]
+specification = "docs/SPECIFICATION.md"
+assessments = "docs/VERIFICATION.md"
+continuous = true
 handbooks = "docs/handbooks/editions.toml"
 index = "docs/README.md"
 player_edition = "docs/handbooks/player-guide.toml"

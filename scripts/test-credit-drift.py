@@ -37,6 +37,7 @@ def verify(root, runtime):
                     raise ValueError(f"missing runtime document {key}")
 
 
+# verifies: ABOUT-06/D
 class DriftTest(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()

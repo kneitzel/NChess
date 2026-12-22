@@ -16,6 +16,7 @@ import de.neitzel.chess.game.GameClock;
 import de.neitzel.chess.notation.UciMove;
 import de.neitzel.chess.search.SearchReport;
 import de.neitzel.chessfx.BoardOrientation;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -32,6 +33,7 @@ final class AppSettingsTest {
      * @param data temporary application settings directory
      * @throws IOException if the preferences cannot be saved or loaded
      */
+    @Tag("PREF-01")
     @Test
     void survivesRestartWithMissingExecutable(@TempDir Path data) throws IOException {
         var file = data.resolve("settings.properties");
@@ -49,6 +51,7 @@ final class AppSettingsTest {
     }
 
     /** Rejects the old engine's answer after its active computer request is invalidated. */
+    @Tag("PREF-02")
     @Test
     void switchesEngineWithoutApplyingAnObsoleteMove() {
         var session = new LocalGameSession();

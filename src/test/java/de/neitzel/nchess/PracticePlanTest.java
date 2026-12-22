@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Properties;
 
 import de.neitzel.chess.ChessRules;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -30,6 +31,7 @@ final class PracticePlanTest {
     }
 
     /** Early successes cannot multiply the interval. */
+    @Tag("PROFILE-01")
     @Test
     void calendar() {
         var data = new Properties();
@@ -47,6 +49,7 @@ final class PracticePlanTest {
      * @param dir local files
      * @throws IOException on storage failure
      */
+    @Tag("PROFILE-02")
     @Test
     void profile(@TempDir Path dir) throws IOException {
         var card = TrainingCard.italian().getFirst();

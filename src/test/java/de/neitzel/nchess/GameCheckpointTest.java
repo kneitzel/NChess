@@ -16,6 +16,7 @@ import de.neitzel.chess.game.GameClock;
 import de.neitzel.chess.game.GameResult;
 import de.neitzel.chess.notation.Fen;
 import de.neitzel.chess.notation.UciMove;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,6 +37,8 @@ final class GameCheckpointTest {
      * @param directory temporary directory for the saved position
      * @throws IOException if the checkpoint could not be stored or read
      */
+    @Tag("SAVE-01")
+    @Tag("TIME-01")
     @Test
     void restoresClocksWithoutChargingTimeOffline(@TempDir Path directory) throws IOException {
         var time = new AtomicLong();
@@ -64,6 +67,7 @@ final class GameCheckpointTest {
     }
 
     /** Applies timeout as a loss when mate is possible and a draw against a bare king. */
+    @Tag("TIME-02")
     @Test
     void adjudicatesFlagAndImpossibleMate() {
         var time = new AtomicLong();

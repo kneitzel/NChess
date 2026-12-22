@@ -12,6 +12,7 @@ import de.neitzel.chess.notation.Fen;
 import de.neitzel.chess.notation.UciMove;
 import de.neitzel.chess.study.NodeAnnotations;
 import de.neitzel.chess.study.VariationTree;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Checks independent study play, cursor identity and reversible variation editing. */
@@ -22,6 +23,7 @@ final class StudyViewModelTest {
     }
 
     /** Creates a nested alternative at an earlier node, annotates it and exercises history. */
+    @Tag("STUDY-01")
     @Test
     void editsEarlierBranchAndUndoPreservesNodeIdentity() {
         var study = new StudyViewModel();
@@ -60,6 +62,7 @@ final class StudyViewModelTest {
     }
 
     /** Keeps live play and analysis separate even when the display returns to the game. */
+    @Tag("STUDY-02")
     @Test
     void editingAnAnalysisCopyDoesNotChangeTheLiveGame() {
         var game = new GameViewModel();

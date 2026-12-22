@@ -18,6 +18,7 @@ import de.neitzel.chess.notation.UciMove;
 import de.neitzel.chess.search.SearchResult;
 import de.neitzel.chess.study.NodeAnnotations;
 import de.neitzel.chess.study.VariationTree;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Checks worker results, stale request rejection and explicit variation adoption without the FX toolkit. */
@@ -32,6 +33,7 @@ final class AnalysisViewModelTest {
      *
      * @throws InterruptedException if waiting for the engine is interrupted
      */
+    @Tag("EVAL-01")
     @Test
     void discardsAQueuedResultAfterMovingToAnotherNode() throws InterruptedException {
         var study = new StudyViewModel();
@@ -50,6 +52,7 @@ final class AnalysisViewModelTest {
      *
      * @throws InterruptedException if waiting for the engine is interrupted
      */
+    @Tag("EVAL-02")
     @Test
     void analyzesTheMainPathAndKeepsUserComments() throws InterruptedException {
         var study = new StudyViewModel();

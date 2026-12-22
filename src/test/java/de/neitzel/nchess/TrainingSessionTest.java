@@ -9,6 +9,7 @@ import java.nio.file.Path;
 import de.neitzel.chess.ChessRules;
 import de.neitzel.chess.Side;
 import de.neitzel.chess.notation.UciMove;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -22,6 +23,7 @@ final class TrainingSessionTest {
      * @param dir isolated storage
      * @throws IOException on profile or lesson failure
      */
+    @Tag("ITAL-01")
     @Test
     void allDecisions(@TempDir Path dir) throws IOException {
         var cards = TrainingCard.italian();
@@ -54,6 +56,7 @@ final class TrainingSessionTest {
      * @param dir isolated storage
      * @throws IOException on profile or lesson failure
      */
+    @Tag("ITAL-02")
     @Test
     void resumes(@TempDir Path dir) throws IOException {
         var file = dir.resolve("test");

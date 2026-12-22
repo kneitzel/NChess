@@ -13,6 +13,7 @@ import de.neitzel.chess.ChessRules;
 import de.neitzel.chess.analysis.TacticalMotifs;
 import de.neitzel.chess.analysis.TrainingGoals;
 import de.neitzel.chess.notation.UciMove;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -25,6 +26,7 @@ final class ExerciseTest {
      * Checks geometry, forced defenses, two mates and the follow-up in the text.
      * @throws IOException on invalid exercise resources
      */
+    @Tag("TACT-02")
     @Test
     void checksThemes() throws IOException {
         var entries = Exercise.load("tactics");
@@ -86,6 +88,7 @@ final class ExerciseTest {
      * @param dir isolated storage
      * @throws IOException on fixture failure
      */
+    @Tag("TACT-01")
     @Test
     void localReview(@TempDir Path dir) throws IOException {
         var cards = Exercise.load("tactics").stream().map(Exercise::card).toList();
