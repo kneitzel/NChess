@@ -71,13 +71,11 @@ write. German control labels identify commands in the current interface.
 
 ## Open decisions
 
-These observations require a product decision. They do not define additional requirements.
+There are no pending decisions. The following policies are part of the contract.
 
-| ID | Question | Observed behavior and scope |
-| --- | --- | --- |
-| A1 | Should an already open About report refresh when shown again? | The window retained the engine selection from opening time. Reopening refreshes the report. |
-| A2 | Should showing a menu pause replay or should a command be selected first? | Opening Datei or Hilfe paused replay. Dismissing the menu left it paused. Both menus share this decision. |
-| D2 | Should About stop a live clock? | During a timed local game the active clock continued while About was visible. |
+- A1 · Refresh a reused About window on request. The public report stays stable between refreshes so a player can review what will be copied.
+- A2 · Menu browsing interrupts only automatic replay. Dismissal resumes an unchanged review. A command ends the interruption without restarting replay.
+- D2 · Information windows leave the clock under player control. Opening a report cannot extend a player's time.
 
 ## Functional specification
 
@@ -199,13 +197,13 @@ pass the turn.
 
 A player stepping away needs to pause the game clock explicitly. Pausing a replay
 controls the display only. When time runs out the opponent's ability to give mate
-matters to the result. The effect of opening About during play remains an open
-decision.
+matters to the result. About leaves timekeeping unchanged and warns the player while the clock runs.
 
 | ID | Starting state and action | Expected result |
 | --- | --- | --- |
 | TIME-01 | Try an illegal move, then make a valid timed move | The illegal attempt consumes time. The valid move receives the increment. |
 | TIME-02 | A player flags against a bare king | The game ends as a time-forfeit draw in this case. |
+| TIME-03 | Open, refresh or close About during a timed game. | A running clock keeps counting down and About displays a warning while it runs. A paused clock stays paused. |
 
 ### Takeback
 
@@ -255,15 +253,14 @@ shows the board after that reply. The viewer can pause there, compare the preced
 move and return to the current game.
 
 Inspection is read-only. A clock can keep running and the computer may add a reply
-while the viewer is looking back. Returning to the game follows its latest state. The
-effect of simply opening a menu on automatic playback remains undecided.
+while the viewer is looking back. Returning to the game follows its latest state. Opening a menu suspends replay until the player dismisses it or chooses a command.
 
 | ID | Starting state and action | Expected result |
 | --- | --- | --- |
 | REPLAY-01 | Select a move or step through the score. | Each occupied **Weiß** or **Schwarz** cell identifies the position after that half-move. **Anfang** selects the game's starting position. The arrows move one half-move at a time. |
 | REPLAY-02 | Inspect an earlier position in a running game. | The board is read-only. Browsing does not take back a move, alter the recorded line or suspend the clock or computer. A reply can extend the line during review. |
 | REPLAY-03 | Start or resume playback. | With no moves, playback is unavailable. From the current position it starts at the beginning. From review it continues from the displayed position. Each interval advances one half-move. Changing speed restarts the delay at the same position. |
-| REPLAY-04 | Pause or navigate manually. | **Pause** cancels automatic advancement at the displayed position. Manual navigation cancels it before selecting a position. The game clock has its own control. Adding a drawing or leaving **Notation** also stops playback. |
+| REPLAY-04 | Pause or navigate manually. | **Pause** cancels automatic advancement at the displayed position. Manual navigation cancels it before selecting a position. The game clock has its own control. Adding a drawing or leaving **Notation** also stops playback. Showing Datei or Hilfe suspends automatic replay. Dismissing the last menu resumes only a previously running replay after a fresh interval if the game and cursor are unchanged. A command including About, manual stop, move, result or replacement cancels resumption. |
 | REPLAY-05 | Jump to a move. | Match the turn number and optional side in the played line. A bare number selects the first available side. An invalid or absent target leaves the position unchanged and playback stopped. |
 | REPLAY-06 | Reach the last recorded half-move or choose **Zur Partie**. | Automatic playback stops. The board follows the current game again. A finished game stays finished and a paused clock stays paused. |
 
@@ -492,8 +489,7 @@ problem can review the technical details, copy a limited report and decide wheth
 share it. The program sends nothing on the player's behalf.
 
 The operating system determines where the player looks for the menu. A working command
-alone does not establish that the menu is in the right place. Whether an already open
-report refreshes and whether About pauses a running clock are both open questions.
+alone does not establish that the menu is in the right place. Invoking About again refreshes the report without changing the state of the game clock.
 
 | ID | Starting state and action | Expected result |
 | --- | --- | --- |
@@ -501,5 +497,5 @@ report refreshes and whether About pauses a running clock are both open question
 | ABOUT-02 | Identify the installation. | The window shows the application version, author, website, course and source links. It also offers acknowledgements, licenses and system information. |
 | ABOUT-03 | With no connection, open About and follow a local license. | Opening and local navigation require no network request. Activating an external project link asks the system browser to open it. |
 | ABOUT-04 | Find a credit and inspect its license. | German descriptions identify contributions. A local license link selects the first associated original. The reader can select other texts, including available Java module notices, in a read-only viewer. |
-| ABOUT-05 | Copy system information with an external analysis engine selected. | The clipboard receives the technical summary and a generic indication of external selection. The separate local label, engine path, options, game and player data stay out of the report. Nothing is submitted to support. |
+| ABOUT-05 | Inspect, refresh and copy system information. | Invoking About again refreshes its existing window. **Aktualisieren** refreshes it in place. Copy uses exactly the displayed public text. With an external engine selected the clipboard receives the technical summary and a generic indication of external selection. The separate local label, engine path, options, game and player data stay out of the report. Nothing is submitted to support. |
 | ABOUT-06 | A maintainer adds or updates a component. | German credits and English tables use the same entries. Checks flag missing or stale acknowledgements. |

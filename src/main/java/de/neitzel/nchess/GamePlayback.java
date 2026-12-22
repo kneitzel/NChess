@@ -11,6 +11,8 @@ final class GamePlayback {
     private final GameViewModel game;
     /** One outstanding delay, also reset when the user changes speed. */
     private final PauseTransition delay = new PauseTransition(Duration.seconds(1));
+    /** A dismissed menu may resume only an unchanged, previously advancing review. */
+    private boolean interrupted;
     /** Set only while a review is advancing. */
     private final ReadOnlyBooleanWrapper advancing = new ReadOnlyBooleanWrapper();
 
@@ -23,10 +25,27 @@ final class GamePlayback {
         this.game = game;
         delay.setOnFinished(event -> advance());
         game.reviewProperty().addListener((observable, old, ply) -> {
-            if (ply.intValue() < 0) {
+            if (interrupted || ply.intValue() < 0) {
                 pause();
             }
         });
+        game.notation().addListener((javafx.beans.InvalidationListener) change -> interrupted = false);
+        game.inProgressProperty().addListener((observable, old, current) -> interrupted = false);
+    }
+
+    /** Suspends an advancing timer across any number of menu switches. */
+    void openMenu() {
+        if (advancing.get()) {
+            pause();
+            interrupted = true;
+        }
+    }
+
+    /** Restarts with a full interval only if nothing invalidated the interruption. */
+    void dismissMenu() {
+        if (interrupted) {
+            toggle();
+        }
     }
 
     /**
@@ -40,6 +59,7 @@ final class GamePlayback {
 
     /** Starts at the root from live play, or resumes from the visible position. */
     void toggle() {
+        interrupted = false;
         if (advancing.get()) {
             pause();
         } else if (!game.notation().isEmpty()) {
@@ -53,6 +73,7 @@ final class GamePlayback {
 
     /** Stops without moving the cursor or changing the game clock. */
     void pause() {
+        interrupted = false;
         advancing.set(false);
         delay.stop();
     }

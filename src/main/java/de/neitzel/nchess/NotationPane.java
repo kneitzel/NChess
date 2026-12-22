@@ -200,6 +200,31 @@ final class NotationPane extends VBox {
         return new HBox(5, first, previous, next, live);
     }
 
+    /**
+     * Suspends playback across the whole menu bar. A command must cancel resumption
+     * before it can enter a nested dialog loop.
+     * @param bar application menu bar
+     */
+    void watchMenus(javafx.scene.control.MenuBar bar) {
+        for (var menu : bar.getMenus()) {
+            menu.setOnShowing(event -> playback.openMenu());
+            menu.setOnHidden(event -> Platform.runLater(() -> {
+                if (bar.getMenus().stream().noneMatch(javafx.scene.control.Menu::isShowing)) {
+                    playback.dismissMenu();
+                }
+            }));
+            for (var item : menu.getItems()) {
+                var command = item.getOnAction();
+                if (command != null) {
+                    item.setOnAction(event -> {
+                        playback.pause();
+                        command.handle(event);
+                    });
+                }
+            }
+        }
+    }
+
     /** Stops timed review before switching workspaces or opening a dialog. */
     void pausePlayback() {
         playback.pause();

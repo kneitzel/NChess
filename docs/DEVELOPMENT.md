@@ -76,7 +76,7 @@ The chessfx board supplies input and renders the selected live or study position
 
 ## Read and pause a game clock
 <!-- doc: id=clock.design kind=implementation audience=developer -->
-<!-- relates: TIME-01 TIME-02 -->
+<!-- relates: TIME-01 TIME-02 TIME-03 -->
 
 LocalGameSession samples the active clock when processing a move or timeout. GameViewModel exposes a snapshot. Replay timing and the live clock have distinct owners. See [the combined check](OPERATIONS.md#check-replay-and-about).
 
@@ -94,7 +94,7 @@ TurnHistory records decision boundaries including time and whose turn it was. A 
 <!-- doc: id=checkpoints.flow kind=implementation audience=developer -->
 <!-- relates: SAVE-01 SAVE-02 SAVE-03 -->
 
-The [file chooser](../src/main/java/de/neitzel/nchess/MainView.java#L460-L484) dispatches to
+The [file chooser](../src/main/java/de/neitzel/nchess/MainView.java#L461-L485) dispatches to
 [GameViewModel](../src/main/java/de/neitzel/nchess/GameViewModel.java#L273-L296). On successful load,
 the view clears drawings and selects the first tab. Cancelling the file
 chooser skips the file operation.
@@ -170,7 +170,7 @@ lookup never calls `browse`. Editing the input clears the error indication.
 
 | Trigger | Code path |
 | --- | --- |
-| **Datei** or **Hilfe** starts showing | [Both menu callbacks](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/MainView.java#L277-L284) call [pausePlayback](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/NotationPane.java#L203-L206). The [About action](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/MainView.java#L258-L276) runs separately. See [A2](VERIFICATION.md#menu-interruption). |
+| **Datei** or **Hilfe** starts showing | [MainView](../src/main/java/de/neitzel/nchess/MainView.java) suspends [GamePlayback](../src/main/java/de/neitzel/nchess/GamePlayback.java) via NotationPane. A deferred dismissal checks both menus before restarting the interval. Commands, manual stops and changes to the game or cursor clear the pending restart. |
 | Table press, practice menu or toolbar action | [Notation controls](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/NotationPane.java#L70-L88) and [toolbar filters](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/MainView.java#L243-L247) stop replay. |
 | A nonempty drawing appears | [Board listener](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/MainView.java#L83-L90) stops replay. |
 | Switch from Notation to another tab | [Tab listener](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/MainView.java#L118-L133) stops replay and suspends the local game. Returning leaves a suspended timed game paused. |
@@ -289,7 +289,7 @@ stateDiagram-v2
     Closed --> Loading : Select About
     Loading --> Visible : Catalogue and document index available
     Loading --> Closed : I/O error · show alert
-    Visible --> Visible : Select About again · restore and focus
+    Visible --> Visible : Select About again · refresh, restore and focus
     Visible --> Visible : Choose document · show text or local error
     Visible --> Closed : Close or Escape · clear reference on hiding
 ```
@@ -421,7 +421,7 @@ engine, file format or copy of the position history.
 flowchart TB
     subgraph Local["Desktop application"]
         M["MainView · Datei and Hilfe"] -->|About action| W["AboutWindow"]
-        M -->|menu showing| P["NotationPane · pause replay"]
+        M -->|menu showing| P["NotationPane · suspend replay"]
         W --> C["Credits"]
         C --> T["Packaged credits.tsv"]
         C --> V["Build version and opening dictionary"]
@@ -443,11 +443,11 @@ checkout, a web service or a running external engine to display About.
 
 ### Support report
 
-[Credits.systemInfo](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/Credits.java#L175-L188) assembles the report when
-[the tab is built](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/AboutWindow.java#L191-L207). The displayed summary
-and copy action use that same string. An external executable name or analysis
-finding appears in a separate local label. [Applying settings](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/MainView.java#L292-L306)
-updates the models without rebuilding an existing About window.
+[AboutWindow](../src/main/java/de/neitzel/nchess/AboutWindow.java) reads
+settings and the current finding on creation, repeat invocation and explicit
+refresh. The copy handler reads the public label. The private hint is kept
+separate. The clock warning follows the running state independently of the
+report and never controls the timer.
 
 | Report field | Source |
 | --- | --- |

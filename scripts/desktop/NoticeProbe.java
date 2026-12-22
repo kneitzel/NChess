@@ -64,7 +64,7 @@ public final class NoticeProbe {
                     .filter(p -> p.toString().endsWith(".md")).sorted()
                     .min(java.util.Comparator.comparing(p -> listed.contains(home.relativize(p).toString()))).orElseThrow();
             var key = home.relativize(path).toString().replace('\\', '/');
-            var window = new AboutWindow((Stage) owner, AppSettings.DEFAULT, null, url -> {
+            var window = new AboutWindow((Stage) owner, () -> AppSettings.DEFAULT, () -> null, url -> {
                 throw new AssertionError("Unexpected browser request");
             });
             window.show();

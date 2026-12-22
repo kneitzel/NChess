@@ -259,13 +259,15 @@ final class MainView extends BorderPane {
         var info = new MenuItem("Über NChess");
         info.setOnAction(event -> {
             if (about != null) {
+                about.refresh();
                 about.setIconified(false);
                 about.toFront();
                 return;
             }
             var owner = (javafx.stage.Stage) getScene().getWindow();
             try {
-                about = new AboutWindow(owner, model.settings(), analysis.findingProperty().get(), browse);
+                about = new AboutWindow(owner, model::settings, analysis.findingProperty()::get, browse);
+                about.watchClock(model);
                 about.setOnHidden(hidden -> about = null);
                 about.show();
             } catch (IOException failure) {
@@ -276,9 +278,8 @@ final class MainView extends BorderPane {
         });
         var file = checkpointMenu(model);
         var help = new Menu("Hilfe", null, info);
-        file.setOnShowing(event -> notation.pausePlayback());
-        help.setOnShowing(event -> notation.pausePlayback());
         var bar = new MenuBar(file, help);
+        notation.watchMenus(bar);
         bar.setId("main-menu");
         bar.setUseSystemMenuBar(System.getProperty("os.name").startsWith("Mac"));
         return bar;

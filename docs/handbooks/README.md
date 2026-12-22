@@ -41,7 +41,7 @@ already associates evidence with rule IDs.
 
 An observation can depend on a rule without establishing a new requirement.
 The [menu interruption](../VERIFICATION.md#menu-interruption) is marked
-`kind=observation`. A2 remains an open decision. Keep decision IDs and
+`kind=observation`. The accepted A2 behavior is specified by REPLAY-04. Keep decision IDs and
 ticket numbers out of `relates`. Adding a relationship does not include
 the section in any edition.
 

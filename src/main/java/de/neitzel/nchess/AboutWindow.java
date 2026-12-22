@@ -3,6 +3,7 @@ package de.neitzel.nchess;
 import java.io.IOException;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -29,6 +30,17 @@ import javafx.stage.Stage;
 
 /** Non-modal project information. Only explicit clicks leave the application. */
 final class AboutWindow extends Stage {
+    /** Settings read on explicit refresh only. */
+    private final Supplier<AppSettings> settings;
+    /** Local engine evidence excluded from clipboard text. */
+    private final Supplier<AnalysisViewModel.Finding> finding;
+    /** The same visible public snapshot is used for copying. */
+    private final Label info = text("");
+    /** Private hint has no path into the copy handler. */
+    private final Label hint = text("");
+    /** Live game warning, independent of the report snapshot. */
+    private final Label warning = new Label("Die Schachuhr läuft während der Anzeige dieses Fensters weiter.");
+
     /** Ordered catalogue shared with the English notices. */
     private final Credits credits;
     /** Browser action supplied by the JavaFX application. */
@@ -50,23 +62,29 @@ final class AboutWindow extends Stage {
      * @param browse explicit external navigation
      * @throws IOException if the packaged catalogue is missing
      */
-    AboutWindow(Stage owner, AppSettings settings, AnalysisViewModel.Finding finding,
+    AboutWindow(Stage owner, Supplier<AppSettings> settings, Supplier<AnalysisViewModel.Finding> finding,
                 Consumer<String> browse) throws IOException {
         initOwner(owner);
         setTitle("Über NChess");
         getIcons().setAll(owner.getIcons());
         this.browse = browse;
+        this.settings = settings;
+        this.finding = finding;
         credits = Credits.load();
         documents = credits.documents();
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         tabs.getTabs().addAll(new Tab("Über NChess", overview()), new Tab("Danksagungen", thanks()),
-                new Tab("Lizenzen", licenses()), new Tab("Systeminformationen", system(settings, finding)));
+                new Tab("Lizenzen", licenses()), new Tab("Systeminformationen", system()));
         var close = new Button("Schließen");
         close.setOnAction(event -> close());
         var footer = new HBox(12, status, close);
         footer.setAlignment(Pos.CENTER_RIGHT);
         footer.setPadding(new Insets(10, 18, 12, 18));
-        var root = new BorderPane(tabs, null, null, footer, null);
+        warning.setId("clock-warning");
+        warning.setVisible(false);
+        warning.managedProperty().bind(warning.visibleProperty());
+        warning.setPadding(new Insets(8, 18, 8, 18));
+        var root = new BorderPane(tabs, warning, null, footer, null);
         root.setId("about-window");
         root.getStylesheets().add(AboutWindow.class.getResource("nchess.css").toExternalForm());
         var scene = new Scene(root, 710, 530);
@@ -183,27 +201,47 @@ final class AboutWindow extends Stage {
     }
 
     /**
+     * Shows the warning while time actually elapses.
+     * @param model clock owner
+     */
+    void watchClock(GameViewModel model) {
+        warning.visibleProperty().bind(javafx.beans.binding.Bindings.createBooleanBinding(
+                () -> model.clockProperty().get().running(), model.clockProperty()));
+    }
+
+    /** Updates both labels without replacing the selected tab or reading the clipboard. */
+    void refresh() {
+        var current = settings.get();
+        var result = finding.get();
+        info.setText(credits.systemInfo(current.external().isPresent()));
+        hint.setText(current.external().map(path -> "Nur hier sichtbar · "
+                + (result == null ? "Gewählte Engine " + path.getFileName()
+                                  : "Letzter Befund von " + result.engine())).orElse(""));
+        status.setText("");
+    }
+
+    /**
      * Provides a selectable report with a separate private configuration hint.
-     * @param settings current settings
-     * @param finding visible engine result, if present
      * @return local technical details
      */
-    private ScrollPane system(AppSettings settings, AnalysisViewModel.Finding finding) {
-        String report = credits.systemInfo(settings.external().isPresent());
+    private ScrollPane system() {
         var copy = new Button("Systeminformationen kopieren");
         copy.setId("copy-system");
         copy.setOnAction(event -> {
             var data = new ClipboardContent();
-            data.putString(report);
+            data.putString(info.getText());
             status.setText(Clipboard.getSystemClipboard().setContent(data)
                     ? "Systeminformationen kopiert" : "Kopieren nicht möglich");
         });
-        var info = text(report);
         info.setId("system-info");
-        var content = new VBox(15, title("Installation"), info, copy,
-                text("Die Kopie enthält keine Partien, Dateipfade oder persönlichen Einstellungen der Engine."));
-        settings.external().ifPresent(path -> content.getChildren().add(text("Nur hier sichtbar · "
-                + (finding == null ? "Gewählte Engine " + path.getFileName() : "Letzter Befund von " + finding.engine()))));
+        var update = new Button("Aktualisieren");
+        update.setId("refresh-system");
+        update.setOnAction(event -> refresh());
+        hint.managedProperty().bind(hint.visibleProperty());
+        hint.visibleProperty().bind(hint.textProperty().isNotEmpty());
+        refresh();
+        var content = new VBox(15, title("Installation"), info, new HBox(10, update, copy),
+                text("Die Kopie enthält keine Partien, Dateipfade oder persönlichen Einstellungen der Engine."), hint);
         return scroll(content);
     }
 
