@@ -16,6 +16,7 @@ import de.neitzel.chess.notation.Fen;
 import de.neitzel.chess.notation.San;
 import de.neitzel.chess.study.NodeAnnotations;
 import de.neitzel.chess.study.VariationTree;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -29,6 +30,8 @@ final class PersonalReviewTest {
      * @param dir isolated storage
      * @throws IOException on profile failure
      */
+    @Tag("REVIEW-01")
+    @Tag("REVIEW-02")
     @Test
     void review(@TempDir Path dir) throws IOException {
         var root = Fen.parse("6k1/5ppp/8/8/8/8/4BPPP/r5K1 w - - 0 1");

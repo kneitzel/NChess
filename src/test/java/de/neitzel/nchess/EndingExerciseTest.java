@@ -14,6 +14,7 @@ import de.neitzel.chess.endgame.PawnEndgame;
 import de.neitzel.chess.endgame.RookEndgame;
 import de.neitzel.chess.notation.Fen;
 import de.neitzel.chess.notation.UciMove;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Checks both orientations and the limits of exact results. */
@@ -25,6 +26,7 @@ final class EndingExerciseTest {
      * Replays every reviewed decision and follow-up for both colors.
      * @throws IOException on invalid lesson
      */
+    @Tag("END-01")
     @Test
     void allExercises() throws IOException {
         var entries = Exercise.load("endings");
@@ -65,6 +67,7 @@ final class EndingExerciseTest {
      * A shifted rook invalidates the outcome. The half-move boundary is exact.
      * @throws IOException on fixture failure
      */
+    @Tag("END-02")
     @Test
     void limits() throws IOException {
         var data = new Properties();

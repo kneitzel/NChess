@@ -18,6 +18,7 @@ import de.neitzel.chess.notation.UciMove;
 import de.neitzel.chess.opening.Repertoire;
 import de.neitzel.chess.study.Pgn;
 import de.neitzel.chess.study.VariationTree;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Checks both the published line and branches needed to escape the illustrative trap. */
@@ -64,6 +65,7 @@ final class ItalianStudyTest {
      * @throws IOException if the lesson is missing
      * @throws NoSuchAlgorithmException if SHA-256 is missing
      */
+    @Tag("ITAL-01")
     @Test
     void verifiesAllPaths() throws IOException, NoSuchAlgorithmException {
         var metadata = new Properties();

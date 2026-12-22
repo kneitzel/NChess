@@ -52,6 +52,7 @@ final class DesktopChecks {
      * @throws IOException if the temporary archive or sample cannot be accessed
      */
     static String run(MainView view, GameViewModel model) throws IOException {
+        // verifies: APP-01/A
         require(view.getScene().getWindow() instanceof javafx.stage.Stage stage
                 && "NChess von Konrad Neitzel".equals(stage.getTitle()), "Missing author in window title");
         view.applyCss();
@@ -60,13 +61,16 @@ final class DesktopChecks {
         var board = (ChessBoard) view.lookup(".chess-board");
         require(board != null && board.getPosition().equals(Position.initial())
                 && board.lookupAll(".chess-square").size() == 64, "Initial board not rendered");
+        // verifies: APP-02/A
         require(ChessBoard.class.getSuperclass().getModule().isNamed(), "JavaFX runtime must use named modules");
+        // verifies: BOARD-02/A
         drag(board, "f2", "f3");
         require(board.getMarkings().lastMove().orElseThrow().equals(UciMove.parse("f2f3")),
                 "Drag did not reach the live game");
         for (String token : List.of("e7e5", "g2g4", "d8h4")) {
             model.play(UciMove.parse(token));
         }
+        // verifies: GAME-01
         require(!model.inProgressProperty().get() && !board.isEditable()
                 && model.moveLabel(4).equals("2... Qh4#"), "Complete live game was not adjudicated");
         require(board.getMarkings().lastMove().orElseThrow().equals(UciMove.parse("d8h4")), "Last move marker missing");
@@ -103,16 +107,19 @@ final class DesktopChecks {
         var bar = (MenuBar) view.lookup("#main-menu");
         require(bar != null && bar.isVisible(), "Missing application menu");
         boolean mac = System.getProperty("os.name").startsWith("Mac");
+        // verifies: ABOUT-01
         require(mac ? bar.isUseSystemMenuBar() : bar.getHeight() > 0 && !bar.isUseSystemMenuBar(),
                 "Wrong application menu placement");
         require(bar.getMenus().getFirst().getText().equals("Datei"), "Missing file menu");
         var help = bar.getMenus().getLast();
         require(help.getText().equals("Hilfe") && help.getItems().getFirst().getText().equals("Über NChess"), "Missing help menu");
+        // verifies: ABOUT-01/O
         help.getItems().getFirst().fire();
         var window = javafx.stage.Window.getWindows().stream().filter(AboutWindow.class::isInstance)
                 .map(AboutWindow.class::cast).findFirst().orElseThrow();
         try {
             var tabs = (TabPane) ((javafx.scene.layout.BorderPane) window.getScene().getRoot()).getCenter();
+            // verifies: ABOUT-02/T
             require(tabs.getTabs().size() == 4, "Missing information tab");
             tabs.getSelectionModel().select(1);
             var thanks = ((javafx.scene.control.ScrollPane) tabs.getTabs().get(1).getContent()).getContent();
@@ -125,12 +132,14 @@ final class DesktopChecks {
             require(viewer.getText().contains("CC0 1.0"), "Opening license not displayed");
             var combo = (javafx.scene.control.ComboBox<?>) tab.lookup("#license-selector");
             int mit = combo.getItems().indexOf("LICENSE.md");
+            // verifies: ABOUT-04/S
             combo.getSelectionModel().select(mit);
             require(viewer.getText().contains("MIT License") && !viewer.isEditable(), "MIT text not displayed");
             var credits = Credits.load();
             tabs.getSelectionModel().select(3);
             var system = ((javafx.scene.control.ScrollPane) tabs.getTabs().get(3).getContent()).getContent();
             var report = (javafx.scene.control.Label) system.lookup("#system-info");
+            // verifies: ABOUT-02/V
             require(report.getText().contains(credits.version()) && system.lookup("#copy-system") != null,
                     "Missing system report");
             for (var row : credits.entries()) {
@@ -201,6 +210,7 @@ final class DesktopChecks {
             ((Button) pane.lookup("#training-hint")).fire();
             drag((ChessBoard) pane.lookup(".chess-board"), "c2", "c3");
             var resumed = new TrainingSession(TrainingCard.italian(), profile);
+            // verifies: ITAL-02
             require(resumed.hints() == 1 && resumed.first().orElseThrow().equals(UciMove.parse("c2c3")),
                     "Trainer did not persist the attempt");
             var drills = Exercise.load("tactics");
@@ -211,8 +221,10 @@ final class DesktopChecks {
             practice.applyCss();
             practice.layout();
             drag((ChessBoard) practice.lookup(".chess-board"), "f5", "f8");
+            // verifies: TACT-02
             require(tactics.feedback().contains("Auch möglich"), "Second mating solution rejected");
             var endings = Exercise.load("endings");
+            // verifies: END-01
             require(endings.size() == 12, "Endgame deck incomplete");
             var end = new TrainingSession(endings.stream().map(Exercise::card).toList(),
                     directory.resolve("endings.progress"));
@@ -246,6 +258,7 @@ final class DesktopChecks {
         require(table.getItems().size() == 2 && columns.get(1).getCellData(0).equals("f3")
                 && columns.get(2).getCellData(0).equals("e5") && columns.get(2).getCellData(1).equals("Qh4#"),
                 "Notation did not pair the moves");
+        // verifies: REPLAY-01/C
         var selection = table.getSelectionModel();
         selection.clearAndSelect(0, columns.get(1));
         require(model.displayedPly() == 1, "White move did not select its position");
@@ -266,12 +279,14 @@ final class DesktopChecks {
         String exported = Pgn.format(model.copyGame().tree());
         verifyNotation((TableView<?>) view.lookup("#notation-moves"), model);
         var play = (Button) view.lookup("#review-play");
+        // verifies: REPLAY-03/S
         play.fire();
         require(model.displayedPly() == 0 && play.getText().equals("Pause"), "Review did not start");
         ((ChoiceBox<?>) view.lookup("#review-speed")).getSelectionModel().select(2);
         play.fire();
         require(model.displayedPly() == 0 && play.getText().equals("Abspielen"), "Review did not pause");
         submitJump(view, "1...");
+        // verifies: REPLAY-05
         require(model.displayedPly() == 2, "Jump to Black failed");
         model.flipBoard();
         board.fireEvent(new KeyEvent(KeyEvent.KEY_PRESSED, "", "", KeyCode.M, false, false, false, false));
@@ -279,6 +294,7 @@ final class DesktopChecks {
         ((Button) view.lookup("#clear-drawings")).fire();
         require(board.drawingsProperty().get().markedSquares().isEmpty(), "Personal marks remained");
         play.fire();
+        // verifies: REPLAY-06/G
         ((Button) view.lookup("#review-live")).fire();
         require(play.getText().equals("Abspielen") && !model.inProgressProperty().get()
                 && Pgn.format(model.copyGame().tree()).equals(exported), "Review changed the game or PGN");
@@ -329,6 +345,7 @@ final class DesktopChecks {
         var positions = startTimedReplay(view, model, board, clocks);
         var afterWhite = positions.get(1);
         var play = (Button) view.lookup("#review-play");
+        // verifies: REPLAY-04/P
         play.fire();
         var running = model.clockProperty().get();
         require(model.displayedPly() == 1 && board.getPosition().equals(afterWhite)
@@ -337,9 +354,12 @@ final class DesktopChecks {
                 && board.getPosition().equals(afterWhite) && play.getText().equals("Abspielen"),
                 "Paused replay changed after the next move was due");
         var later = model.clockProperty().get();
+        // verifies: REPLAY-04/C
+        // verifies: REPLAY-02
         require(running.running() && later.running() && later.white().compareTo(running.white()) < 0
                 && later.black().equals(running.black()), "Replay pause interrupted the live clock");
 
+        // verifies: REPLAY-04/N
         var navigation = new ReplayNavigation(model, board, play, positions);
         navigation.check("Next", 2, () -> ((Button) view.lookup("#review-next")).fire());
         navigation.check("Previous", 0, () -> ((Button) view.lookup("#review-back")).fire());
@@ -351,6 +371,7 @@ final class DesktopChecks {
         require(model.clockProperty().get().running(), "Game clock stopped before clock pause");
         clockPause.fire();
         var paused = model.clockProperty().get();
+        // verifies: REPLAY-04
         require(!paused.running() && model.displayedPly() == 1 && board.getPosition().equals(fresh.get(1))
                 && play.getText().equals("Pause"), "Clock pause interrupted active replay");
         require(plyChangedWithin(model, 5) && model.displayedPly() == 2 && board.getPosition().equals(fresh.get(2))
@@ -401,6 +422,7 @@ final class DesktopChecks {
          */
         void check(String name, int target, Runnable navigate) {
             model.browse(1);
+            // verifies: REPLAY-03/R
             play.fire();
             require(model.displayedPly() == 1 && board.getPosition().equals(positions.get(1))
                     && play.getText().equals("Pause"), name + " requires active replay at 1. e4");

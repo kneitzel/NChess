@@ -1,15 +1,15 @@
 # Selecting sections for the player guide
 
-[Documentation home](../README.md) · [Task order](../README.md#player-guide) · [Player edition settings](player-guide.toml)
+[Documentation home](../README.md) · [Task order](../USER_GUIDE.md#player-guide) · [Player edition settings](player-guide.toml)
 
 The guide uses three inputs. **Markdown sections** describe the content,
 the **existing task list** sets reading order and **one TOML file** selects
-the audience, appendix and links to other documentation.
+the audience and permitted link destinations.
 
 ## Mark a section
 
 Put a `doc` comment immediately below the heading. An optional `relates`
-comment follows it. For example, the [replay guide](../replay/guide.md#play-and-pause)
+comment follows it. For example, the [replay guide](../USER_GUIDE.md#play-and-pause)
 uses this markup.
 
 ```markdown
@@ -32,53 +32,58 @@ never displays either comment.
 
 List the IDs of rules that a reviewer should check when this section or
 the behavior it describes changes. Use one space between IDs. Each ID must
-exist in a capability's **Functional specification** table. Use each ID once
-per section. The [REPLAY-04 rule](../replay/README.md#functional-specification)
-is relevant to the instructions for pausing, the [timer](../replay/implementation.md#cursor-and-timer)
-and the [combined menu check](../replay/operations.md#check-replay-and-about).
-The [verification table](../replay/operations.md#verification-by-rule)
+exist in the [product specification](../SPECIFICATION.md#functional-specification). Use each ID once
+per section. The [REPLAY-04 rule](../SPECIFICATION.md#replay)
+is relevant to the instructions for pausing, the [timer](../DEVELOPMENT.md#cursor-and-timer)
+and the [combined menu check](../OPERATIONS.md#check-replay-and-about).
+The [verification table](../VERIFICATION.md#replay-checks)
 already associates evidence with rule IDs.
 
 An observation can depend on a rule without establishing a new requirement.
-The [menu interruption](../replay/README.md#menu-interruption) is marked
+The [menu interruption](../VERIFICATION.md#menu-interruption) is marked
 `kind=observation`. A2 remains an open decision. Keep decision IDs and
 ticket numbers out of `relates`. Adding a relationship does not include
 the section in any edition.
 
 ## Choose where it appears
 
-1. Link the task from the [Player guide list](../README.md#player-guide).
+1. Link the task from the [Player guide list](../USER_GUIDE.md#player-guide).
    The entry supplies its chapter, position and displayed title. The marker
    confirms that the section is a player task.
-2. In [player-guide.toml](player-guide.toml), list reusable sections under
-   `appendix` in reading order. For example, the [About troubleshooting
-   table](../about/operations.md#troubleshooting) serves both players and
-   operators. Its position in the player edition belongs to this file.
+2. In [the player handbook](../USER_GUIDE.md#appendix), link reusable sections under
+   `## Appendix` in reading order. For example, the [About troubleshooting
+   table](../OPERATIONS.md#troubleshooting-about-nchess) serves both players and
+   operators. Its position follows the Markdown links.
 3. Use `link_only` for a published destination such as [package sources](../../README.md#sources-accompanying-desktop-packages).
    The chapter must contain a normal link. The setting allows that link
    without copying the target into the guide.
-4. Leave the [installation diagnosis](../about/operations.md#diagnose-the-installed-package)
+4. Leave the [installation diagnosis](../OPERATIONS.md#diagnose-the-installed-package)
    outside the selection. It is an operator procedure. A new link to an
    unselected documentation section needs review before the build succeeds.
 
 Selection applies to sections in the root README and the documentation
 directory. Ordinary external links and supporting files such as licenses
-remain links. The selection file controls the player edition. The internal edition also includes the full rule tables and implementation notes. Unmarked material
+remain links. The Markdown outline controls the player edition. The internal edition also includes the full rule tables and implementation notes. Unmarked material
 can stay in the repository until it is needed by an edition.
 
 ## Other readers
 
-The [project settings](documentation.toml) enable six local previews.
-[Edition settings](editions.toml) order the operator procedures and developer
-notes by stable section ID. The operator starts with installation and recovery.
-The developer can follow links to source files and implementation details.
-Both have a package sources appendix. Use `link_only` for links to other marked
-sections and `references` for exact file or heading destinations. Neither
-copies the linked content.
+The [operations handbook](../OPERATIONS.md) and [developer handbook](../DEVELOPMENT.md)
+contain their own chapters. Keep each ordered contents list in the same order as the text.
+The [product specification](../SPECIFICATION.md) includes the architecture,
+functional rules and open decisions. The [assessments](../VERIFICATION.md)
+record current evidence and remaining limits.
 
-The specification collects all three-column rule tables in chapter order.
-Open product decisions remain visible. Use `specification.html#REPLAY-04` to
-reach the replay rule. Open `coverage.html` separately to inspect the reviewed
-outcomes and linked evidence tickets. The internal preview includes all Markdown
-pages under this documentation directory and the project README.
+[Settings](documentation.toml) and [edition bindings](editions.toml) support
+validation and optional local HTML previews. They are unnecessary for reading
+any handbook. Keep the approved destinations for links out of a preview in
+the relevant binding. A destination can be linked without including its text.
 
+## Maintaining a chapter
+
+Write player tasks in [the player handbook](../USER_GUIDE.md), diagnostic
+procedures in [operations](../OPERATIONS.md) and design notes in
+[development](../DEVELOPMENT.md). Keep a single walkthrough per task.
+Link to the appropriate heading from the contents and the capability index.
+Update the rules, assessments and check mappings when behavior changes.
+Keep optional preview settings in this folder.

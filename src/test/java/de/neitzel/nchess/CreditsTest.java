@@ -3,6 +3,7 @@ package de.neitzel.nchess;
 import java.io.IOException;
 import java.util.List;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -16,6 +17,8 @@ class CreditsTest {
      * All non-JDK originals are local, readable and covered by the generated documentation.
      * @throws IOException if packaged resources are unreadable
      */
+    @Tag("ABOUT-03")
+    @Tag("ABOUT-04")
     @Test
     void offlineDocuments() throws IOException {
         var credits = Credits.load();
@@ -37,6 +40,7 @@ class CreditsTest {
      * The shareable report includes build facts and stays independent of private settings.
      * @throws IOException if packaged resources are unreadable
      */
+    @Tag("ABOUT-05")
     @Test
     void shareableReport() throws IOException {
         var credits = Credits.load();

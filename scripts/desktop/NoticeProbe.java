@@ -50,6 +50,7 @@ public final class NoticeProbe {
      * @return whether the main window was ready
      * @throws Exception if the runtime lacks a usable notice
      */
+    // verifies: ABOUT-04/J
     private static boolean inspect(Path result) throws Exception {
         var owner = Window.getWindows().stream().filter(w -> w.getScene().getRoot() instanceof MainView)
                 .findFirst().orElse(null);

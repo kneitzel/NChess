@@ -18,6 +18,7 @@ import de.neitzel.chess.game.GameResult;
 import de.neitzel.chess.notation.Fen;
 import de.neitzel.chess.notation.UciMove;
 import de.neitzel.chess.search.SearchReport;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -108,6 +109,8 @@ final class TakebackTest {
      * @param dir empty test directory
      * @throws IOException if a test checkpoint cannot be saved or loaded
      */
+    @Tag("UNDO-01")
+    @Tag("UNDO-02")
     @Test
     void exactTimedRoundTripAndBranch(@TempDir Path dir) throws IOException {
         opening();
@@ -142,6 +145,7 @@ final class TakebackTest {
     }
 
     /** Undo before the reply preserves the partial clock and rejects the original search. */
+    @Tag("UNDO-01")
     @Test
     void partialTurnDoesNotReviveTheOldWorker() {
         opening();
@@ -166,6 +170,7 @@ final class TakebackTest {
      * @param dir isolated checkpoint directory
      * @throws IOException if the local game cannot be saved or restored
      */
+    @Tag("UNDO-01")
     @Test
     void notationFollowsBlackTakebackAcrossRows(@TempDir Path dir) throws IOException {
         game.start(new GameSetup(Position.initial(), Optional.of(Side.BLACK), GameSetup.Level.BEGINNER));
@@ -299,6 +304,8 @@ final class TakebackTest {
      * @param dir temporary directory
      * @throws IOException if a temporary save fails
      */
+    @Tag("SAVE-01")
+    @Tag("UNDO-01")
     @Test
     void migratesKnownBoundaries(@TempDir Path dir) throws IOException {
         Path file = dir.resolve("old.nchess-state");
@@ -351,6 +358,8 @@ final class TakebackTest {
      * @param dir temporary files
      * @throws IOException if valid data fails to save
      */
+    @Tag("SAVE-02")
+    @Tag("SAVE-03")
     @Test
     void rejectsDamagedFutureBeforeReplacingTheSession(@TempDir Path dir) throws IOException {
         opening();

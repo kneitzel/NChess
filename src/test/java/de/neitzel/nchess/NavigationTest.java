@@ -16,6 +16,7 @@ import de.neitzel.chess.notation.Fen;
 import de.neitzel.chess.notation.UciMove;
 import de.neitzel.chess.study.Pgn;
 import de.neitzel.chessfx.BoardOrientation;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -26,6 +27,7 @@ final class NavigationTest {
     }
 
     /** FEN move numbers and a black first turn are independent of list indices. */
+    @Tag("REPLAY-05")
     @Test
     void jumpsUseActualTurnNumbers() {
         var game = new GameViewModel();

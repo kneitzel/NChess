@@ -11,6 +11,7 @@ import de.neitzel.chess.notation.Fen;
 import de.neitzel.chess.notation.UciMove;
 import de.neitzel.chess.study.Pgn;
 import de.neitzel.chess.study.VariationTree;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Checks the PGN interchange and manual FEN workflow used by the desktop UI. */
@@ -25,6 +26,7 @@ final class InterchangeTest {
      *
      * @throws IOException if the stream fails
      */
+    @Tag("PGN-01")
     @Test
     void importsEditedVariationsAndReexportsPgn() throws IOException {
         String source = """
@@ -49,6 +51,7 @@ final class InterchangeTest {
     }
 
     /** Preserves all edit fields and rejects inconsistent en passant data without changing another game. */
+    @Tag("FEN-01")
     @Test
     void validatesCompleteDraftBeforeReplacingAnOpenGame() {
         var model = new GameViewModel();

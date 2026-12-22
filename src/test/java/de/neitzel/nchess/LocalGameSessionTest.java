@@ -17,6 +17,7 @@ import de.neitzel.chess.notation.UciMove;
 import de.neitzel.chess.search.IterativeSearch;
 import de.neitzel.chess.search.Negamax;
 import de.neitzel.chess.search.SearchReport;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /** Checks complete local games, adjudication and immutable computer requests without a JavaFX window. */
@@ -45,6 +46,7 @@ final class LocalGameSessionTest {
     }
 
     /** Plays a complete Fool's Mate in hotseat mode and rejects further moves. */
+    @Tag("GAME-01")
     @Test
     void playsHotseatGameToMate() {
         var session = new LocalGameSession();
@@ -56,6 +58,7 @@ final class LocalGameSessionTest {
     }
 
     /** Lets the built-in engine finish a game and rejects a prior result after reopening the same position. */
+    @Tag("GAME-02")
     @Test
     void playsAComputerTurnAndRejectsLateSearch() {
         var session = new LocalGameSession();

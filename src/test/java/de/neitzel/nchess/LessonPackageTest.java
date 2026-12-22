@@ -9,6 +9,7 @@ import java.util.List;
 
 import de.neitzel.chess.Position;
 import de.neitzel.chess.notation.UciMove;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -36,6 +37,7 @@ final class LessonPackageTest {
      * @param dir isolated storage
      * @throws IOException on write failure
      */
+    @Tag("LESSON-01")
     @Test
     void roundTrip(@TempDir Path dir) throws IOException {
         var original = fixture();
@@ -63,6 +65,7 @@ final class LessonPackageTest {
      * @param dir isolated storage
      * @throws IOException on fixture failure
      */
+    @Tag("LESSON-02")
     @Test
     void rejectsChanges(@TempDir Path dir) throws IOException {
         var lesson = fixture();
