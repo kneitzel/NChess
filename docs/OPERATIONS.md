@@ -100,10 +100,11 @@ is needed. Use two local players, five minutes each and no increment.
    board after Black's first move. Check that the button reads **Abspielen**.
 3. Choose **4 s** to leave time for manual interaction. Resume and immediately
    open **Datei**, then dismiss it. Repeat from `1...` with **Hilfe**.
-   Record the position and button before and after each dismissal.
-4. Repeat with **Hilfe → Über NChess**. Observe White's clock, close About
-   and check whether replay resumes. Compare with [the A2 observation](VERIFICATION.md#menu-interruption).
-   The desired menu behavior remains undecided.
+   The position must hold during browsing. After dismissal the next step
+   waits a full interval. Switching menus must not advance the replay.
+4. Repeat with **Hilfe → Über NChess**. White's clock keeps running and
+   About shows a warning. Closing About leaves replay stopped. With the
+   clock paused, repeat the check and verify both balances stay fixed.
 5. From `1...` resume playback at **4 s** and choose **Uhr pausieren**.
    Confirm **Aktuelle Stellung** after the remaining two steps and check
    that **Fortsetzen** is still offered. Verify the four moves remain.
@@ -122,7 +123,7 @@ if the expected menu or window is missing.
 | **Abspielen** is disabled | Check that the local game has a move and **Notation** is selected. An analysis variation has a separate move history. |
 | A move is rejected on the board | Check for **Rückblick**. Use **Zur Partie**, then check the turn, result and clock. [Practise separately](USER_GUIDE.md#reviewing-and-practising-a-game) to try a different line. |
 | **Zug nicht gefunden** | Check the side, turn number and punctuation against [the jump examples](USER_GUIDE.md#jump-to-a-move). A game may start with Black. |
-| Replay stopped unexpectedly | Check for a menu, manual navigation, a drawing or a tab change. [Resume from the displayed move](USER_GUIDE.md#resume-after-opening-a-menu). |
+| Replay stopped unexpectedly | Check for a menu command, manual navigation, a drawing or a tab change. [Resume from the displayed move](USER_GUIDE.md#resume-after-opening-a-menu). |
 | Time is running during review | [Check the game clock](USER_GUIDE.md#inspect-a-position). The replay delay has no effect on a player's time allowance. |
 | The clock stays paused after visiting **Analyse** | Return to **Notation** and use **Fortsetzen** when ready. |
 
@@ -212,7 +213,7 @@ When no table result is available, retain the exercise and inspect the configure
 | **Der ausgewählte Text ist in dieser Installation nicht verfügbar.** | Follow the [local license checks](USER_GUIDE.md#read-a-license-offline). For repairs, ask the maintainer to follow “Recover from a missing text” in the Operations manual. |
 | **Der Browser konnte nicht geöffnet werden.** | Check the default browser and desktop policy. Local texts remain accessible. A remote page failure after browser launch may appear only in the browser. |
 | **Kopieren nicht möglich** | Check access to the desktop clipboard. Retry with a private draft. Never assume a previous clipboard value is the current report. |
-| Unexpected engine information | Close and reopen About. Check the selected analysis engine separately from the built-in opponent. Selection alone does not establish that the engine works. |
+| Unexpected engine information | Choose **Aktualisieren** in **Systeminformationen**. Check the selected analysis engine separately from the built-in opponent. Selection alone does not establish that the engine works. |
 | **Eröffnungsverzeichnis · nicht verfügbar** | This message concerns the opening dictionary. Record the version and ask the maintainer to check the installation. Changing the engine will not restore the dictionary. |
 
 ## Diagnose the installed package
@@ -257,6 +258,12 @@ were not exercised in this documentation check.
 ### Check an installation
 <!-- manual: ABOUT-01/M -->
 
+After packaging, use `python3 scripts/desktop/check-menu.py --disposable-desktop`
+on a reserved graphical desktop on each platform. The check takes control
+of menus. On macOS allow the test account to use accessibility and System
+Events. Record revision, OS, desktop and both scenario results. If the
+native check fails, keep the platform pending and inspect it as follows.
+
 For ABOUT-01/M select Help with the native menu on the target system.
 Check the macOS system menu or the Windows or Linux window menu with
 the main window active. Record the platform and whether About opened.
@@ -277,7 +284,7 @@ may need repository access to fetch dependencies.
    check, use a test desktop with synthetic settings and a disposable
    clipboard. Paste locally and compare with the displayed summary. Confirm
    that the separate local engine label is absent.
-4. Close About. Reopen it after changing settings to refresh the report.
+4. Change settings and invoke About again. Check the same tab, the refreshed summary and the **Aktualisieren** button.
 
 To check the effect of opening the window during a timed game, follow
 [Check replay and About](#check-replay-and-about).

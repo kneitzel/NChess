@@ -1,5 +1,6 @@
 # Paths use the NChess checkout as their base. Review settings are inherited.
 [documentation]
+gap_register = "docs/VERIFICATION.md"
 junit_sources = ["src/test/java/**/*.java"]
 check_sources = [
     "src/main/java/de/neitzel/nchess/DesktopChecks.java",

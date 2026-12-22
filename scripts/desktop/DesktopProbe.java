@@ -71,6 +71,7 @@ final class DesktopProbe {
                 waitFx(350);
                 switch (args[0]) {
                     case "menu" -> probe.menu();
+                    case "decisions" -> probe.decisions();
                     case "overview" -> probe.overview();
                     case "offline" -> probe.offline();
                     case "dispatch" -> probe.dispatch();
@@ -140,11 +141,130 @@ final class DesktopProbe {
         }
     }
 
-    /** Uses screen input on the Linux window and its popup. */
+    /** Exercises the information window and menu transitions without touching the clipboard. */
+    // verifies: REPLAY-04/M
+    // verifies: ABOUT-05/R
+    // verifies: TIME-03/A
+    private void decisions() {
+        var menus = ((MenuBar) view.lookup("#main-menu")).getMenus();
+        var file = menus.getFirst();
+        var help = menus.getLast();
+        var positions = active();
+        file.show();
+        waitFx(700);
+        stopped(1, positions.get(1));
+        file.hide();
+        help.show();
+        waitFx(700);
+        stopped(1, positions.get(1));
+        help.hide();
+        await(() -> "Pause".equals(button("play").getText()), 800);
+        at(1, positions.get(1));
+        await(() -> model.displayedPly() == 2, 1500);
+        button("play").fire();
+        file.show();
+        file.hide();
+        waitFx(650);
+        stopped(2, positions.get(2));
+        button("play").fire();
+        help.show();
+        button("back").fire();
+        help.hide();
+        waitFx(650);
+        stopped(1, positions.get(1));
+        button("play").fire();
+        file.show();
+        four();
+        file.hide();
+        waitFx(650);
+        stopped(-1, positions.getLast());
+
+        var clock = new GameClock.Settings(java.time.Duration.ofMinutes(5), java.time.Duration.ZERO);
+        line(new GameSetup(Position.initial(), Optional.empty(), GameSetup.Level.BEGINNER, clock),
+                "e2e4", "e7e5", "g1f3", "b8c6");
+        var before = model.clockProperty().get();
+        button("play").fire();
+        help.show();
+        var open = help.getItems().getFirst();
+        open.fire();
+        help.hide();
+        waitFx(700);
+        stopped(0, positions.getFirst());
+        var window = Window.getWindows().stream().filter(AboutWindow.class::isInstance)
+                .map(AboutWindow.class::cast).findFirst().orElseThrow();
+        var scene = window.getScene();
+        var warning = scene.lookup("#clock-warning");
+        model.sampleClocks();
+        check(warning.isVisible() && model.clockProperty().get().running()
+                && model.clockProperty().get().white().compareTo(before.white()) < 0, "Clock stopped");
+        ((TabPane) scene.lookup(".tab-pane")).getSelectionModel().select(3);
+        waitFx(150);
+        var report = (Label) scene.lookup("#system-info");
+        var initial = report.getText();
+        model.configure(external(Path.of("SecretMarker")));
+        check(report.getText().equals(initial), "Report changed before refresh");
+        open.fire();
+        check(window.isShowing() && report.getText().contains("Externe UCI-Engine ausgewählt")
+                && !report.getText().contains("SecretMarker"), "Stale or private report");
+        model.configure(AppSettings.DEFAULT);
+        ((Button) scene.lookup("#refresh-system")).fire();
+        check(report.getText().equals(initial), "Explicit refresh failed");
+        model.togglePause();
+        var paused = model.clockProperty().get();
+        check(!warning.isVisible() && !paused.running(), "Paused warning");
+        window.close();
+        open.fire();
+        waitFx(120);
+        model.sampleClocks();
+        check(paused.equals(model.clockProperty().get()), "About restarted the clock");
+        Window.getWindows().stream().filter(AboutWindow.class::isInstance)
+                .map(AboutWindow.class::cast).findFirst().orElseThrow().close();
+    }
+
+    /**
+     * Selects the native system menu or the window menu and checks the owner.
+     * @throws Exception if system accessibility or the menu is unavailable
+     */
     // verifies: ABOUT-01/M
-    private void menu() {
+    private void menu() throws Exception {
         var bar = (MenuBar) view.lookup("#main-menu");
-        check(stage.isFocused() && !bar.isUseSystemMenuBar(), "Expected focused window menu");
+        check(stage.isFocused(), "Expected focused NChess window");
+        if (System.getProperty("os.name").startsWith("Mac")) {
+            check(bar.isUseSystemMenuBar(), "Expected native menu");
+            var process = new ProcessBuilder("osascript", "-e", """
+                    tell application "System Events"
+                        set target to first application process whose unix id is %d
+                        tell target
+                            if not frontmost then error "NChess is not active"
+                            tell menu bar 1
+                                if not (exists menu bar item "Datei") then error "Missing Datei"
+                                click menu bar item "Hilfe"
+                                click menu item "Über NChess" of menu 1 of menu bar item "Hilfe"
+                            end tell
+                        end tell
+                    end tell
+                    """.formatted(ProcessHandle.current().pid())).inheritIO().start();
+            try {
+                await(() -> !process.isAlive(), 10000);
+                check(process.exitValue() == 0, "Native selection failed");
+            } finally {
+                if (process.isAlive()) {
+                    process.destroyForcibly();
+                }
+            }
+        } else {
+            check(!bar.isUseSystemMenuBar(), "Expected focused window menu");
+            windowMenu(bar);
+        }
+        await(() -> Window.getWindows().stream().anyMatch(w -> w instanceof AboutWindow a && a.isShowing()
+                && a.getOwner() == stage && "Über NChess".equals(a.getTitle())), 3000);
+    }
+
+    /**
+     * Selects the window menu via native pointer events.
+     * @param bar visible window menu
+     */
+    private void windowMenu(MenuBar bar) {
         var robot = new Robot();
         for (String caption : List.of("Datei", "Hilfe", "Über NChess")) {
             var owner = caption.startsWith("Über") ? Window.getWindows().stream()
@@ -166,8 +286,6 @@ final class DesktopProbe {
                 waitFx(300);
             }
         }
-        check(Window.getWindows().stream().anyMatch(w -> w instanceof AboutWindow a && a.isShowing()
-                && a.getOwner() == stage && "Über NChess".equals(a.getTitle())), "About did not open");
     }
 
     /**
@@ -176,7 +294,7 @@ final class DesktopProbe {
      * @throws Exception if the catalogue cannot be read
      */
     private TabPane about() throws Exception {
-        var window = new AboutWindow(stage, AppSettings.DEFAULT, null, requests::add);
+        var window = new AboutWindow(stage, () -> AppSettings.DEFAULT, () -> null, requests::add);
         window.show();
         waitFx(120);
         return (TabPane) ((BorderPane) window.getScene().getRoot()).getCenter();
@@ -425,7 +543,7 @@ final class DesktopProbe {
      * @throws Exception on unreadable input
      */
     private AboutWindow report(AppSettings settings, AnalysisViewModel.Finding finding, String hint) throws Exception {
-        var window = new AboutWindow(stage, settings, finding, requests::add);
+        var window = new AboutWindow(stage, () -> settings, () -> finding, requests::add);
         window.show();
         var tabs = (TabPane) window.getScene().lookup(".tab-pane");
         tabs.getSelectionModel().select(3);

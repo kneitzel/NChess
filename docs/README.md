@@ -32,7 +32,7 @@ For authors, see [how sections enter the player guide](handbooks/README.md).
 
 Read [the replay rules](SPECIFICATION.md#replay), inspect
 [the checks for each rule](VERIFICATION.md#replay-checks) or
-review [the open menu decision](VERIFICATION.md#menu-interruption).
+review [the menu behavior](VERIFICATION.md#menu-interruption).
 
 ### [About NChess and platform menus](USER_GUIDE.md#open-and-close-the-window)
 
@@ -44,7 +44,7 @@ review [the open menu decision](VERIFICATION.md#menu-interruption).
 
 Read [the six rules](SPECIFICATION.md#about), inspect
 [the checks for each rule](VERIFICATION.md#about-checks) or
-review [behavior awaiting a decision](VERIFICATION.md#observed-behavior-awaiting-a-decision).
+review [the accepted behavior](VERIFICATION.md#accepted-behavior).
 
 ### [Local game checkpoints](USER_GUIDE.md#save-a-game)
 
@@ -93,4 +93,4 @@ review [behavior awaiting a decision](VERIFICATION.md#observed-behavior-awaiting
 | [Exchange an original lesson](USER_GUIDE.md#exchange-lessons-offline) | [LESSON-01 – LESSON-02](SPECIFICATION.md#lesson-packages) | [Code](DEVELOPMENT.md#exchange-an-original-lesson) | [Operations](OPERATIONS.md#exchange-an-original-lesson) | [Tests](VERIFICATION.md#lesson-packages-checks) |
 | [Check the desktop installation](USER_GUIDE.md#check-the-desktop-installation) | [APP-01 – APP-02](SPECIFICATION.md#desktop) | [Code](DEVELOPMENT.md#check-the-desktop-installation) | [Operations](OPERATIONS.md#check-the-desktop-installation) | [Tests](VERIFICATION.md#desktop-checks) |
 
-**Open decisions** · [Menu interruption during replay](VERIFICATION.md#menu-interruption) · [Clock and report freshness in About](VERIFICATION.md#observed-behavior-awaiting-a-decision)
+**Accepted decisions** · [Menu interruption during replay](VERIFICATION.md#menu-interruption) · [Clock and report freshness in About](VERIFICATION.md#accepted-behavior)

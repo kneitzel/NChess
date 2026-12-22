@@ -56,9 +56,9 @@ move list can show `Sf3` while the exported PGN still contains `Nf3`.
 
 ## Read and pause a game clock
 <!-- doc: id=clock.use kind=task audience=player -->
-<!-- relates: TIME-01 TIME-02 -->
+<!-- relates: TIME-01 TIME-02 TIME-03 -->
 
-Select a timed game. Use **Uhr pausieren** before stepping away and **Fortsetzen** when ready. Watching a replay can consume live time. Opening the analysis tab pauses live play. Returning to the game leaves it paused.
+Select a timed game. Use **Uhr pausieren** before stepping away and **Fortsetzen** when ready. Watching a replay can consume live time. About shows a warning while the clock runs. Opening, refreshing or closing About leaves a paused clock paused. Opening the analysis tab pauses live play. Returning to the game leaves it paused.
 
 With a two-second increment, a player who starts with ten seconds and spends three seconds on a legal move has nine left. An illegal attempt earns no increment.
 
@@ -128,6 +128,11 @@ The [Black-to-move example](#replay-worked-examples) explains an empty White cel
 ## Resume after opening a menu
 <!-- doc: id=replay.resume kind=task audience=player -->
 <!-- relates: REPLAY-03 REPLAY-04 ABOUT-01 -->
+
+While **Datei** or **Hilfe** is open, replay waits. Switch between them
+without losing your position. Dismiss the last menu without choosing a
+command to continue after a full interval. A stopped replay stays stopped.
+Choosing a command or changing the game or position cancels automatic resumption.
 
 If you opened [About NChess](#open-and-close-the-window),
 close it with **Esc** or **Schließen** to return to the main window.
@@ -522,8 +527,9 @@ launcher. See [accompanying sources](../README.md#sources-accompanying-desktop-p
 
 Start in the [About window](#open-and-close-the-window).
 
-1. If your analysis engine changed while About was open, close About and
-   reopen it. Bringing the old window forward can leave the old choice visible.
+1. After changing the engine choose **Hilfe → Über NChess** again or
+   **Aktualisieren** on **Systeminformationen**. The report stays as shown
+   until you refresh it. The selected tab stays open.
 2. Choose **Systeminformationen** and review the **Installation** summary.
    It contains software and operating system versions, processor architecture,
    the playing and analysis engines and opening dictionary information.
@@ -610,10 +616,9 @@ license should still work if the application archive is intact. Follow the
 the installation as complete.
 
 **A changed engine.** Open About with internal analysis selected, change
-the selection and invoke About again. The same window may still report
-internal analysis. Close it and open a fresh window to obtain the new selection.
-This illustrates A1. The [copy boundary](DEVELOPMENT.md#support-report)
-applies to both reports.
+the selection and invoke About again. The existing window now reports
+the new selection. You can also use **Aktualisieren**. The private engine
+name stays outside the [copied report](DEVELOPMENT.md#support-report).
 
 ### Checkpoints worked example
 

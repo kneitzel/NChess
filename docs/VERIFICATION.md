@@ -1,8 +1,10 @@
 # NChess verification
 
+[Remaining checks](#remaining-checks)
+
 [Product specification](SPECIFICATION.md) · [Handbooks](README.md)
 
-Each outcome refines a rule. **Complete** means the cited check demonstrated that outcome within the stated scope. **Partial** identifies the missing boundary. **Missing** indicates an absent check. **Unassessed** means no current assessment is available. The final column records scope or the next check. Assessments reflect the reviewed development baseline on 20 December 2026. Reassess affected outcomes whenever behavior, dependencies or evidence change.
+Each outcome refines a rule. **Complete** means the cited check demonstrated that outcome within the stated scope. **Partial** identifies the missing boundary. **Missing** indicates an absent check. **Unassessed** means no current assessment is available. The final column records scope or the next check. Assessments reflect the reviewed development baseline through 22 December 2026. Reassess affected outcomes whenever behavior, dependencies or evidence change.
 
 Run JVM checks with `./mvnw test`. For native checks use the [desktop probes](../scripts/desktop/README.md) and [launcher procedure](../README.md#build-and-launch). The desktop probes were exercised on Linux ARM64 with Java 25, JavaFX 27, a virtual display and isolated network. The menu observation applies to the Linux window menu.
 
@@ -17,8 +19,8 @@ about whether it passed or whether other parts of the rule are covered.
 For example, search for `SAVE-02` or run `./mvnw -Dgroups=SAVE-02 test`.
 The desktop probes and Python checks use `verifies:` comments with rule
 or outcome IDs. Run them separately using the desktop instructions.
-The [manual menu check](OPERATIONS.md#check-an-installation)
-requires a real platform observation even when the automated check passes.
+The [native menu check](OPERATIONS.md#check-an-installation)
+must pass on each target. Firing the menu action alone cannot prove placement.
 
 ## Assessments
 
@@ -68,7 +70,7 @@ requires a real platform observation even when the automated check passes.
 | --- | --- | --- | --- | --- |
 | BOARD-01/A | Complete | Orientation changes while the position object stays the same. | [GameViewModelTest](../src/test/java/de/neitzel/nchess/GameViewModelTest.java#L29) | — |
 | BOARD-02/A | Complete | The live game accepts it and shows the last move. | [DesktopChecks](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L66) | — |
-| BOARD-03/A | Complete | Engine arrows survive removal of user drawings. | [sh scripts/desktop/run.sh layers](../scripts/desktop/DesktopProbe.java#L992) | — |
+| BOARD-03/A | Complete | Engine arrows survive removal of user drawings. | [sh scripts/desktop/run.sh layers](../scripts/desktop/DesktopProbe.java#L1110) | — |
 
 ### Clock
 
@@ -78,6 +80,7 @@ requires a real platform observation even when the automated check passes.
 | --- | --- | --- | --- | --- |
 | TIME-01/A | Complete | The illegal attempt consumes time. The valid move receives the increment. | [GameCheckpointTest](../src/test/java/de/neitzel/nchess/GameCheckpointTest.java#L41) | — |
 | TIME-02/A | Complete | The game ends as a time-forfeit draw in this case. | [GameCheckpointTest](../src/test/java/de/neitzel/nchess/GameCheckpointTest.java#L70) | — |
+| TIME-03/A | Complete | The warning follows the live clock. Opening About leaves paused balances intact. | [DesktopProbe decisions](../scripts/desktop/DesktopProbe.java#L147) | — |
 
 ### Takeback
 
@@ -95,8 +98,8 @@ requires a real platform observation even when the automated check passes.
 | Outcome | Status | Observable effect | Evidence | Scope or remaining check |
 | --- | --- | --- | --- | --- |
 | SAVE-01/A | Complete | Restoring time and the active side | [GameCheckpointTest](../src/test/java/de/neitzel/nchess/GameCheckpointTest.java#L40) | — |
-| SAVE-02/A | Complete | Rejecting invalid data and displaying the error | [sh scripts/desktop/run.sh opening](../scripts/desktop/DesktopProbe.java#L1317) | — |
-| SAVE-03/A | Complete | Preserving the original target and reporting save failure | [sh scripts/desktop/run.sh saving](../scripts/desktop/DesktopProbe.java#L1342) | — |
+| SAVE-02/A | Complete | Rejecting invalid data and displaying the error | [sh scripts/desktop/run.sh opening](../scripts/desktop/DesktopProbe.java#L1435) | — |
+| SAVE-03/A | Complete | Preserving the original target and reporting save failure | [sh scripts/desktop/run.sh saving](../scripts/desktop/DesktopProbe.java#L1460) | — |
 
 ### Replay
 
@@ -105,28 +108,29 @@ requires a real platform observation even when the automated check passes.
 | Outcome | Status | Observable effect | Evidence | Scope or remaining check |
 | --- | --- | --- | --- | --- |
 | REPLAY-01/C | Complete | Occupied move cells select their positions | [DesktopChecks](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L261) | — |
-| REPLAY-01/S | Complete | Anfang selects the starting position | [sh scripts/desktop/run.sh startPosition](../scripts/desktop/DesktopProbe.java#L619) | — |
-| REPLAY-01/A | Complete | Arrows move by one half-move | [sh scripts/desktop/run.sh arrows](../scripts/desktop/DesktopProbe.java#L636) | — |
+| REPLAY-01/S | Complete | Anfang selects the starting position | [sh scripts/desktop/run.sh startPosition](../scripts/desktop/DesktopProbe.java#L737) | — |
+| REPLAY-01/A | Complete | Arrows move by one half-move | [sh scripts/desktop/run.sh arrows](../scripts/desktop/DesktopProbe.java#L754) | — |
 | REPLAY-02/B | Complete | Earlier positions are read-only and preserve the played line | [GameViewModelTest](../src/test/java/de/neitzel/nchess/GameViewModelTest.java#L42) | — |
 | REPLAY-02/C | Complete | Browsing keeps the clock running | [GameViewModelTest](../src/test/java/de/neitzel/nchess/GameViewModelTest.java#L42) | — |
-| REPLAY-02/E | Complete | The computer can extend the game without moving the review cursor | [sh scripts/desktop/run.sh reply](../scripts/desktop/DesktopProbe.java#L668) | — |
-| REPLAY-03/E | Complete | An empty game disables replay | [sh scripts/desktop/run.sh empty](../scripts/desktop/DesktopProbe.java#L707) | — |
+| REPLAY-02/E | Complete | The computer can extend the game without moving the review cursor | [sh scripts/desktop/run.sh reply](../scripts/desktop/DesktopProbe.java#L786) | — |
+| REPLAY-03/E | Complete | An empty game disables replay | [sh scripts/desktop/run.sh empty](../scripts/desktop/DesktopProbe.java#L825) | — |
 | REPLAY-03/S | Complete | Starting from live begins at zero | [DesktopChecks](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L282) | — |
 | REPLAY-03/R | Complete | Resuming preserves the selected position | [DesktopChecks](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L425) | — |
-| REPLAY-03/T | Complete | Each interval advances one ply | [sh scripts/desktop/run.sh intervals](../scripts/desktop/DesktopProbe.java#L739) | — |
-| REPLAY-03/V | Complete | Changing speed replaces the delay without moving | [sh scripts/desktop/run.sh reschedule](../scripts/desktop/DesktopProbe.java#L768) | — |
+| REPLAY-03/T | Complete | Each interval advances one ply | [sh scripts/desktop/run.sh intervals](../scripts/desktop/DesktopProbe.java#L857) | — |
+| REPLAY-03/V | Complete | Changing speed replaces the delay without moving | [sh scripts/desktop/run.sh reschedule](../scripts/desktop/DesktopProbe.java#L886) | — |
 | REPLAY-04/P | Complete | Pause holds position | [DesktopChecks](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L348) | — |
 | REPLAY-04/N | Complete | Manual navigation stops replay | [DesktopChecks](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L362) | — |
 | REPLAY-04/C | Complete | Replay and game clock pause independently | [DesktopChecks](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L357) | — |
-| REPLAY-04/D | Complete | New drawing stops replay | [sh scripts/desktop/run.sh drawing](../scripts/desktop/DesktopProbe.java#L832) | — |
-| REPLAY-04/T | Complete | Leaving Notation stops replay | [sh scripts/desktop/run.sh leaveNotation](../scripts/desktop/DesktopProbe.java#L857) | — |
+| REPLAY-04/D | Complete | New drawing stops replay | [sh scripts/desktop/run.sh drawing](../scripts/desktop/DesktopProbe.java#L950) | — |
+| REPLAY-04/T | Complete | Leaving Notation stops replay | [sh scripts/desktop/run.sh leaveNotation](../scripts/desktop/DesktopProbe.java#L975) | — |
+| REPLAY-04/M | Complete | Switch menus, resume only on dismissal and cancel on a command or changed review. | [DesktopProbe decisions](../scripts/desktop/DesktopProbe.java#L145) | — |
 | REPLAY-05/V | Complete | Match the turn and side, including a bare number | [NavigationTest](../src/test/java/de/neitzel/nchess/NavigationTest.java#L30) | — |
 | REPLAY-05/I | Complete | Invalid and absent targets preserve the position | [NavigationTest](../src/test/java/de/neitzel/nchess/NavigationTest.java#L30) | — |
-| REPLAY-05/P | Complete | An invalid jump stops playback | [sh scripts/desktop/run.sh invalidJump](../scripts/desktop/DesktopProbe.java#L875) | — |
-| REPLAY-06/A | Complete | Automatic end stops replay and follows live play | [sh scripts/desktop/run.sh automatic](../scripts/desktop/DesktopProbe.java#L911) | — |
-| REPLAY-06/M | Complete | Manual return stops replay and shows the live board | [sh scripts/desktop/run.sh manual](../scripts/desktop/DesktopProbe.java#L932) | — |
+| REPLAY-05/P | Complete | An invalid jump stops playback | [sh scripts/desktop/run.sh invalidJump](../scripts/desktop/DesktopProbe.java#L993) | — |
+| REPLAY-06/A | Complete | Automatic end stops replay and follows live play | [sh scripts/desktop/run.sh automatic](../scripts/desktop/DesktopProbe.java#L1029) | — |
+| REPLAY-06/M | Complete | Manual return stops replay and shows the live board | [sh scripts/desktop/run.sh manual](../scripts/desktop/DesktopProbe.java#L1050) | — |
 | REPLAY-06/G | Complete | A completed game remains finished | [DesktopChecks](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L297) | — |
-| REPLAY-06/C | Complete | A paused clock stays paused | [sh scripts/desktop/run.sh clocks](../scripts/desktop/DesktopProbe.java#L946) | — |
+| REPLAY-06/C | Complete | A paused clock stays paused | [sh scripts/desktop/run.sh clocks](../scripts/desktop/DesktopProbe.java#L1064) | — |
 
 ### Archive
 
@@ -144,7 +148,7 @@ requires a real platform observation even when the automated check passes.
 | Outcome | Status | Observable effect | Evidence | Scope or remaining check |
 | --- | --- | --- | --- | --- |
 | PGN-01/A | Complete | The nested move and its comment survive the round trip. | [InterchangeTest](../src/test/java/de/neitzel/nchess/InterchangeTest.java#L29) | — |
-| PGN-02/A | Complete | The later import result cannot overwrite the edit. | [sh scripts/desktop/run.sh lateImport](../scripts/desktop/DesktopProbe.java#L1097) | — |
+| PGN-02/A | Complete | The later import result cannot overwrite the edit. | [sh scripts/desktop/run.sh lateImport](../scripts/desktop/DesktopProbe.java#L1215) | — |
 
 ### Position
 
@@ -153,7 +157,7 @@ requires a real platform observation even when the automated check passes.
 | Outcome | Status | Observable effect | Evidence | Scope or remaining check |
 | --- | --- | --- | --- | --- |
 | FEN-01/A | Complete | The invalid draft is rejected without replacing the open position. | [InterchangeTest](../src/test/java/de/neitzel/nchess/InterchangeTest.java#L54) | — |
-| FEN-02/A | Complete | The clipboard describes the selected study position. | [sh scripts/desktop/run.sh fen](../scripts/desktop/DesktopProbe.java#L1036) | — |
+| FEN-02/A | Complete | The clipboard describes the selected study position. | [sh scripts/desktop/run.sh fen](../scripts/desktop/DesktopProbe.java#L1154) | — |
 
 ### Study
 
@@ -179,8 +183,8 @@ requires a real platform observation even when the automated check passes.
 
 | Outcome | Status | Observable effect | Evidence | Scope or remaining check |
 | --- | --- | --- | --- | --- |
-| FIND-01/A | Complete | The copy has a fresh identity independent of the source. | [sh scripts/desktop/run.sh identities](../scripts/desktop/DesktopProbe.java#L1183) | — |
-| FIND-02/A | Complete | The dialog requests a fresh search on failed validation. | [sh scripts/desktop/run.sh staleHit](../scripts/desktop/DesktopProbe.java#L1214) | — |
+| FIND-01/A | Complete | The copy has a fresh identity independent of the source. | [sh scripts/desktop/run.sh identities](../scripts/desktop/DesktopProbe.java#L1301) | — |
+| FIND-02/A | Complete | The dialog requests a fresh search on failed validation. | [sh scripts/desktop/run.sh staleHit](../scripts/desktop/DesktopProbe.java#L1332) | — |
 
 ### Personal-review
 
@@ -242,35 +246,36 @@ requires a real platform observation even when the automated check passes.
 
 | Outcome | Status | Observable effect | Evidence | Scope or remaining check |
 | --- | --- | --- | --- | --- |
-| ABOUT-01/M | Partial | Menu placement | [sh scripts/desktop/run.sh menu](../scripts/desktop/DesktopProbe.java#L144) | Native macOS system-menu and Windows window-menu selection still need desktop observations. |
+| ABOUT-01/M | Partial | Menu placement | [check-menu.py · menu](../scripts/desktop/DesktopProbe.java#L228) | Native macOS system-menu and Windows window-menu selection still need desktop observations. |
 | ABOUT-01/O | Complete | Invoking the Help item opens About | [DesktopChecks](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L116) | — |
 | ABOUT-02/V | Complete | Version visible in the window | [DesktopChecks](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L142) | — |
-| ABOUT-02/L | Complete | Author and project links | [sh scripts/desktop/run.sh overview](../scripts/desktop/DesktopProbe.java#L202) | — |
+| ABOUT-02/L | Complete | Author and project links | [sh scripts/desktop/run.sh overview](../scripts/desktop/DesktopProbe.java#L320) | — |
 | ABOUT-02/T | Complete | Credits, licenses and system information are available | [DesktopChecks](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L122) | — |
-| ABOUT-03/L | Complete | Open and read locally without a network request | [sh scripts/desktop/run.sh offline](../scripts/desktop/DesktopProbe.java#L258) | — |
-| ABOUT-03/E | Complete | Explicit project link requests the browser | [sh scripts/desktop/run.sh dispatch](../scripts/desktop/DesktopProbe.java#L274) | — |
-| ABOUT-04/G | Complete | German contributions appear beside the correct credit | [sh scripts/desktop/run.sh german](../scripts/desktop/DesktopProbe.java#L362) | — |
-| ABOUT-04/F | Complete | A local credit opens its first original | [sh scripts/desktop/run.sh firstOriginal](../scripts/desktop/DesktopProbe.java#L383) | — |
+| ABOUT-03/L | Complete | Open and read locally without a network request | [sh scripts/desktop/run.sh offline](../scripts/desktop/DesktopProbe.java#L376) | — |
+| ABOUT-03/E | Complete | Explicit project link requests the browser | [sh scripts/desktop/run.sh dispatch](../scripts/desktop/DesktopProbe.java#L392) | — |
+| ABOUT-04/G | Complete | German contributions appear beside the correct credit | [sh scripts/desktop/run.sh german](../scripts/desktop/DesktopProbe.java#L480) | — |
+| ABOUT-04/F | Complete | A local credit opens its first original | [sh scripts/desktop/run.sh firstOriginal](../scripts/desktop/DesktopProbe.java#L501) | — |
 | ABOUT-04/S | Complete | Switch documents in a read-only viewer | [DesktopChecks](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L135) | — |
 | ABOUT-04/J | Complete | Available Java module notices can be selected | [sh scripts/desktop/notice.sh](../scripts/desktop/NoticeProbe.java#L53) | — |
 | ABOUT-05/S | Complete | Summary shows generic external selection | [CreditsTest](../src/test/java/de/neitzel/nchess/CreditsTest.java#L43) | — |
-| ABOUT-05/P | Complete | Private settings and game data stay out | [sh scripts/desktop/run.sh privacy](../scripts/desktop/DesktopProbe.java#L443) | — |
-| ABOUT-05/C | Complete | Clipboard receives exactly the shareable report | [sh scripts/desktop/run.sh clipboard](../scripts/desktop/DesktopProbe.java#L473) | — |
-| ABOUT-05/N | Complete | Copy sends nothing to support | [sh scripts/desktop/run.sh localCopy](../scripts/desktop/DesktopProbe.java#L497) | — |
-| ABOUT-06/S | Complete | German and English entries stay aligned | [sh scripts/desktop/run.sh bilingual](../scripts/desktop/DesktopProbe.java#L530) | — |
+| ABOUT-05/P | Complete | Private settings and game data stay out | [sh scripts/desktop/run.sh privacy](../scripts/desktop/DesktopProbe.java#L561) | — |
+| ABOUT-05/C | Complete | Clipboard receives exactly the shareable report | [sh scripts/desktop/run.sh clipboard](../scripts/desktop/DesktopProbe.java#L591) | — |
+| ABOUT-05/N | Complete | Copy sends nothing to support | [sh scripts/desktop/run.sh localCopy](../scripts/desktop/DesktopProbe.java#L615) | — |
+| ABOUT-05/R | Complete | Refresh the reused window and the displayed report without exposing the private hint. | [DesktopProbe decisions](../scripts/desktop/DesktopProbe.java#L146) | — |
+| ABOUT-06/S | Complete | German and English entries stay aligned | [sh scripts/desktop/run.sh bilingual](../scripts/desktop/DesktopProbe.java#L648) | — |
 | ABOUT-06/D | Complete | Missing or stale credits are flagged | [python3 -I scripts/test-credit-drift.py](../scripts/test-credit-drift.py#L40) | — |
 
 ## Scope and observations
 
-### Observed behavior awaiting a decision
+### Accepted behavior
 
-These observations describe this build. They remain open as product rules.
+A1, A2 and D2 are resolved in [the specification](SPECIFICATION.md#open-decisions).
+The earlier observations led to the following regression checks.
 
-| Question | Current behavior | Practical consequence |
-| --- | --- | --- |
-| D2 · Should About stop a live clock? | The active clock continued during a timed local game. | Read after the game if time matters. |
-| A1 · Should an open report refresh? | Showing an existing window again kept its opening-time engine selection. | Close and reopen About after changing the engine. |
-| A2 · When should replay pause? | [Menu interruption during replay](#menu-interruption) | [Resume after opening a menu](USER_GUIDE.md#resume-after-opening-a-menu). |
+On 22 December the `decisions` JavaFX scenario passed on macOS ARM64,
+JDK 25 and headless JavaFX 27 using the development sources based on
+e9a09c9. It exercises REPLAY-04, ABOUT-05 and TIME-03 with synthetic data.
+This demonstrates window behavior separately from native menu placement.
 
 ### About limits of the checks
 
@@ -302,13 +307,10 @@ and [packaged UI checks](../src/main/java/de/neitzel/nchess/DesktopChecks.java).
 <!-- doc: id=replay.menu kind=observation audience=reviewer,developer -->
 <!-- relates: REPLAY-04 ABOUT-01 -->
 
-**A2 · Observed, awaiting a product decision.** Showing **Datei** or
-**Hilfe** paused replay before a command was chosen. Dismissing the menu
-left it paused. The next step is to decide whether showing a menu should
-interrupt replay or whether a command must be selected. The answer applies
-to both menus, including [opening About](USER_GUIDE.md#open-and-close-the-window).
-The [combined check](OPERATIONS.md#check-replay-and-about) records the current
-behavior separately from the six requirements.
+Browsing suspends active replay. Dismissal resumes it after a full delay
+only when the review remains unchanged. A command ends playback. Check
+[the combined procedure](OPERATIONS.md#check-replay-and-about) and
+[the desktop scenario](../scripts/desktop/DesktopProbe.java).
 
 ### Replay limits of the checks
 
@@ -365,7 +367,7 @@ The desktop picker and error dialogs were not exercised in this JVM run.
 | Rule | Code | Evidence and limits |
 | --- | --- | --- |
 | FEN-01 | [PositionSetupDialog.java](../src/main/java/de/neitzel/nchess/PositionSetupDialog.java) | [InterchangeTest.java](../src/test/java/de/neitzel/nchess/InterchangeTest.java#L55) · The test checks a valid draft, invalid draft and unchanged model. |
-| FEN-02 | [MainView.java](../src/main/java/de/neitzel/nchess/MainView.java#L377) | Copy from both tabs with different positions and compare the clipboard text. [fen](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · Three sentinel replacements matched all six FEN fields in study, live and study order. Board, node and score did not change. |
+| FEN-02 | [MainView.java](../src/main/java/de/neitzel/nchess/MainView.java#L378) | Copy from both tabs with different positions and compare the clipboard text. [fen](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · Three sentinel replacements matched all six FEN fields in study, live and study order. Board, node and score did not change. |
 
 ### Lesson-packages checks
 
@@ -387,6 +389,7 @@ The desktop picker and error dialogs were not exercised in this JVM run.
 | --- | --- | --- |
 | TIME-01 | [GameViewModel.java](../src/main/java/de/neitzel/nchess/GameViewModel.java#L195) | [GameCheckpointTest.java](../src/test/java/de/neitzel/nchess/GameCheckpointTest.java#L48) · The test uses a controlled clock and checks both balances. |
 | TIME-02 | [LocalGameSession.java](../src/main/java/de/neitzel/nchess/LocalGameSession.java) | [GameCheckpointTest.java](../src/test/java/de/neitzel/nchess/GameCheckpointTest.java#L71) · The fixture compares a normal timeout with a bare opposing king. |
+| TIME-03 | [AboutWindow](../src/main/java/de/neitzel/nchess/AboutWindow.java) | [decisions](../scripts/desktop/DesktopProbe.java) · The running clock lost time and showed a warning. The paused clock stayed unchanged. |
 
 ### Board checks
 
@@ -418,11 +421,10 @@ The desktop probes below cover the local 20 December candidate.
 | REPLAY-04 | [Pause](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/GamePlayback.java#L54-L58) · [Seek](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/GamePlayback.java#L83-L91) · [Interruption paths](DEVELOPMENT.md#interruptions) | [Start check](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/DesktopChecks.java#L263-L268) checks the initial position immediately. The [local desktop check](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L312-L360) also pauses after the first automatic move in a timed game. It checks ply one, the board after **1. e4** and **Abspielen** immediately and again after one second at **0,5 s** per move. [Return to game](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/DesktopChecks.java#L278-L281) restarts replay and chooses **Zur Partie**. The button returns to **Abspielen**. The [four navigation cases](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L363-L367) stay in review. [Assertions](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L423-L450) observe **Abspielen** when the cursor changes, then check the target board, ply and button immediately and after a second. [Replay pause](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L345-L360) leaves White losing time and Black unchanged. In a fresh game the [clock button](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L369-L382) freezes both times while replay advances automatically from **1. e4** to **1... e5**. [Drawing check](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/DesktopChecks.java#L273-L277) checks marks while already paused. The probe added a mark during playback and checked manual pause, navigation and tab changes. [drawing](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · A visible personal ring stopped active playback at ply one immediately and after 1100 ms. An uninterrupted control advanced. [leaveNotation](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · Switching from Notation stopped playback, preserved the hidden cursor across two intervals and restored the first board without resuming. The control advanced. |
 | REPLAY-05 | [Target matching](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/GameViewModel.java#L378-L394) | [Black start and invalid targets](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/test/java/de/neitzel/nchess/NavigationTest.java#L28-L53) · [Localized notation and unchanged PGN](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/test/java/de/neitzel/nchess/NavigationTest.java#L55-L83) [invalidJump](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · Malformed and out-of-range actions signalled invalid input and stopped playback without focus changes. Board, cursor and line held past the tick. A valid action reached ply two. |
 | REPLAY-06 | [End detection](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/GameViewModel.java#L357-L369) and [stop listener](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/GamePlayback.java#L22-L30) | [Completed game and PGN](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/DesktopChecks.java#L260-L282) · The probe reached the last move with the game clock paused. [automatic](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · The last tick returned to live once. After a further interval the next move extended the game and appeared immediately. [manual](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · Zur Partie restored the fourth board immediately. The score held across the cancelled tick and a fifth move extended the game. [clocks](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · The running clock lost time. Paused White and Black values stayed exact on automatic and manual return, immediately and after another 700 ms. |
-| A2 · Open | [Menu callbacks](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/MainView.java#L277-L280) | [Combined check](OPERATIONS.md#check-replay-and-about) covers dismissal and selecting About. A regression expectation needs a decision. |
 
 ### About checks
 
-The 19 December baseline is supplemented by local checks on 20 December 2026. The [functional rules](SPECIFICATION.md#about)
+The 19 December baseline is supplemented by local checks through 22 December 2026. The [functional rules](SPECIFICATION.md#about)
 give the expected outcomes. Follow the links for individual assertions.
 
 | Rule and task | Code | Check and observed result | Remaining limit |
@@ -431,7 +433,7 @@ give the expected outcomes. Follow the links for individual assertions.
 | [ABOUT-02 · Identify the installation](USER_GUIDE.md#open-and-close-the-window) | [Window](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/AboutWindow.java#L53-L81) and [overview](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/AboutWindow.java#L87-L107) | [Startup check](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/DesktopChecks.java#L106-L130) found four tabs and the version. A separate probe confirmed the owner and window reuse. [overview](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · The visible author and all three captions matched. Each link dispatched exactly its independently specified URL to a recorder. | The remote sites were not contacted. |
 | [ABOUT-03 · Work offline](USER_GUIDE.md#read-a-license-offline) | [Local navigation](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/AboutWindow.java#L216-L223) and [external action](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/AboutWindow.java#L242-L252) | [Input checks](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/test/java/de/neitzel/nchess/CreditsTest.java#L54-L62) passed. The browser callback stayed idle on opening and local navigation. A simulated launch failure produced the expected message. [offline](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · The trace detected a blocked control and no other IP destination through shutdown. Both local keys and texts matched and no browser callback fired. [dispatch](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · Two explicit Webseite activations produced one matching request each. Local navigation and closure produced none. | The isolated Linux run observes connect and addressed send calls with strace. It does not qualify other platforms. |
 | [ABOUT-04 · Read originals](USER_GUIDE.md#read-a-license-offline) | [Text lookup](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/Credits.java#L147-L168) | [Document test](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/test/java/de/neitzel/nchess/CreditsTest.java#L19-L34) and [image checks](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/DesktopChecks.java#L112-L138) passed. The missing-text probe recovered by selecting the application license. [german](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · Each German credit matched its group and adjacent contribution. Swapping descriptions and moving OpenJFX triggered the expected ID diagnostics. [firstOriginal](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · With the second OpenJFX text preselected, its credit opened the first key and the full read-only text matched the packaged original. [notice](../scripts/desktop/NoticeProbe.java) (f98074d, macOS 27.2.1 ARM64, NChess.app 1.0.1-SNAPSHOT, bundled Java 25.0.5.1) · In the installed selector, legal/java.base/aes.md replaced the previous text and matched the full read-only runtime file. | Other runtime builds require their own comparison. |
-| [ABOUT-05 · Share a report](USER_GUIDE.md#share-system-information) | [Composition](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/Credits.java#L175-L188) and [copy handler](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/AboutWindow.java#L191-L207) | [Report checks](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/test/java/de/neitzel/nchess/CreditsTest.java#L40-L51) passed. A separate probe confirmed refresh on reopening and exclusion of a synthetic filename from the summary. [privacy](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · Both fresh dialogs showed the correct private hint and a generic external selection. No engine, option, player, event or study ID marker reached the report. [clipboard](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · Copy replaced a sentinel with the exact displayed report including line breaks, excluded the local label and button and displayed success. [localCopy](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · A fresh exact copy succeeded. The monitored process made only the blocked control connection and no browser request through shutdown. | Clipboard evidence is confined to a disposable X server. |
+| [ABOUT-05 · Share a report](USER_GUIDE.md#share-system-information) | [Composition](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/Credits.java#L175-L188) and [copy handler](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/main/java/de/neitzel/nchess/AboutWindow.java#L191-L207) | [Report checks](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/src/test/java/de/neitzel/nchess/CreditsTest.java#L40-L51) passed. The decisions scenario checked refresh in the existing window, the explicit button and exclusion of the private filename. [privacy](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · Both fresh dialogs showed the correct private hint and a generic external selection. No engine, option, player, event or study ID marker reached the report. [clipboard](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · Copy replaced a sentinel with the exact displayed report including line breaks, excluded the local label and button and displayed success. [localCopy](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · A fresh exact copy succeeded. The monitored process made only the blocked control connection and no browser request through shutdown. | Clipboard evidence is confined to a disposable X server. |
 | [ABOUT-06 · Maintain credits](OPERATIONS.md#maintain-the-catalogue) | [Checker](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/scripts/check-nchess-rights#L281-L374) | The check and [four regression tests](https://github.com/kneitzel/NChess/blob/725976148c7b2646aae9b52fc538a1eb50baf4d6/scripts/test-credits.py#L24-L56) passed. [bilingual](../scripts/desktop/DesktopProbe.java) (f98074d, Linux ARM64, Temurin 25.0.5.1+2, JavaFX 27.0.1.1, Xvfb, isolated network) · All English rows and German group, URL and contribution mappings matched. The two Project entries use overview links and license captions. Omission, swap and stale-text controls identified language and credit. [drift](../scripts/test-credit-drift.py) (f98074d, macOS 27.2.1 ARM64, Python 3, packaged NChess.app) · The clean image matched the catalogue. Three fresh copies detected an extra filtered file, a stale wrapper credit and an absent runtime file after notice regeneration. | Run the independent suite alongside the source checker. |
 
 The JVM suite had 57 passing tests on macOS ARM64 and Windows x64. The
@@ -512,3 +514,9 @@ launch a real engine.
 | --- | --- | --- |
 | APP-01 | [NChess.java](../src/main/java/de/neitzel/nchess/NChess.java) | [DesktopChecks.java](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L54) · The local image passed the macOS relocation and smoke check. |
 | APP-02 | [pom.xml](../pom.xml) | [DesktopChecks.java](../src/main/java/de/neitzel/nchess/DesktopChecks.java#L54) · [Windows image run](https://github.com/kneitzel/nchess-windows-ci/actions/runs/50617385800) · [packaged launch](../src/main/java/de/neitzel/nchess/DesktopChecks.java) (f98074d, Linux and macOS ARM64, Windows Server 2025 x64, bundled Java 25.0.5.1) · The matching launchers passed offline game, board, study and resource checks on all three platforms. |
+
+## Remaining checks
+
+| Outcome | Kind | Functional | Environment | Evidence | Steps | Acceptance | Automation | Release |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ABOUT-01/M | PLATFORM_TEST | Complete | macOS ARM64 and Windows x64, rerun Linux on the candidate | Linux ARM64 window menu opened About | [Run the menu check](OPERATIONS.md#check-an-installation) | Datei and Hilfe in the system bar on Mac or within the window elsewhere, native Help opens owned About | automated | review |
